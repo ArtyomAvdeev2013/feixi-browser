@@ -391,6 +391,36 @@ app.whenReady().then(() => {
       shell.openPath(app.getPath('downloads'));
     }
   });
+  
+  let extPopupWin = null;
+  ipcMain.on('open-ext-popup-win', (event, url) => {
+    if (!url) return;
+    if (extPopupWin && !extPopupWin.isDestroyed()) {
+      extPopupWin.close();
+    }
+    const [wx, wy] = mainWin.getPosition();
+    const [ww] = mainWin.getSize();
+    extPopupWin = new BrowserWindow({
+      width: 380,
+      height: 540,
+      x: wx + ww - 410,
+      y: wy + 85,
+      parent: mainWin,
+      frame: false,
+      resizable: false,
+      backgroundColor: '#1e1e1e',
+      webPreferences: {
+        session: session.defaultSession,
+        contextIsolation: true
+      }
+    });
+    extPopupWin.loadURL(url);
+    extPopupWin.on('blur', () => {
+      if (extPopupWin && !extPopupWin.isDestroyed()) {
+        extPopupWin.close();
+      }
+    });
+  });
 
   ipcMain.on('toggle-fullscreen', () => {
     if (mainWin && !mainWin.isDestroyed()) {
