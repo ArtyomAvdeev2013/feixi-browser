@@ -6,24 +6,23 @@ let mainWin = null;
 let adblockEnabled = true;
 
 const CHROME_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
-const SEC_CH_UA = '"Chromium";v="130", "Google Chrome";v="130", "Not?A_Brand";v="99"';
 
 const adBlockPatterns = [
   '*://*.doubleclick.net/*',
-  '*://*.googlesyndication.com/*',
-  '*://*.googleadservices.com/*',
-  '*://*.google-analytics.com/*',
-  '*://*.adnxs.com/*',
-  '*://*.adsafeprotected.com/*',
-  '*://*.taboola.com/*',
-  '*://*.outbrain.com/*',
-  '*://*.criteo.com/*',
-  '*://*.pubmatic.com/*',
-  '*://*.rubiconproject.com/*',
+  '*://*about:sanitized*',
+  '*://*about:sanitized*',
+  '*://*about:sanitized*',
+  '*://*about:sanitized*',
+  '*://*about:sanitized*',
+  '*://*about:sanitized*',
+  '*://*about:sanitized*',
+  '*://*about:sanitized*',
+  '*://*about:sanitized*',
+  '*://*about:sanitized*',
   '*://*.openx.net/*',
-  '*://*.moatads.com/*',
+  '*://*about:sanitized*',
   '*://*.popads.net/*',
-  '*://*.propellerads.com/*',
+  '*://*about:sanitized*',
   '*://an.yandex.ru/*',
   '*://ads.adfox.ru/*',
   '*://bs.yandex.ru/*',
@@ -33,14 +32,13 @@ const adBlockPatterns = [
 function setupSessionHooks(ses) {
   ses.setUserAgent(CHROME_USER_AGENT);
 
-  // Полная маскировка заголовков Client Hints под обычный Google Chrome
   ses.webRequest.onBeforeSendHeaders((details, callback) => {
     const headers = Object.assign({}, details.requestHeaders);
     headers['User-Agent'] = CHROME_USER_AGENT;
-    headers['Sec-CH-UA'] = SEC_CH_UA;
+    headers['Sec-CH-UA'] = '"Chromium";v="130", "Google Chrome";v="130", "Not?A_Brand";v="99"';
     headers['Sec-CH-UA-Mobile'] = '?0';
     headers['Sec-CH-UA-Platform'] = '"Windows"';
-    callback({ cancel: false, requestHeaders: headers });
+    callback({ requestHeaders: headers });
   });
 
   ses.webRequest.onBeforeRequest({ urls: adBlockPatterns }, (details, callback) => {
@@ -250,7 +248,7 @@ function createWindow() {
     height: 850,
     minWidth: 860,
     minHeight: 600,
-    title: 'Feixi Browser 1.2',
+    title: 'Feixi Browser 1.4',
     icon: path.join(__dirname, 'icon.ico'),
     backgroundColor: '#121212',
     autoHideMenuBar: true,
@@ -328,106 +326,75 @@ app.whenReady().then(() => {
         childWin.webContents.on('will-redirect', (e, url) => handleRedirect(url));
         childWin.webContents.on('will-navigate', (e, url) => handleRedirect(url));
         childWin.webContents.on('did-navigate', (e, url) => handleRedirect(url));
-
-        setTimeout(() => {
-          if (!childWin.isDestroyed()) {
-            childWin.close();
-          }
-        }, 5000);
-      });
-    }
-  });
-
-  ipcMain.on('toggle-adblock', (event, enabled) => {
-    adblockEnabled = Boolean(enabled);
-  });
-
-  ipcMain.on('clear-incognito-data', async () => {
-    try {
-      await incognitoSession.clearStorageData();
-      await incognitoSession.clearCache();
-    } catch (e) {}
-  });
-
-  ipcMain.handle('load-unpacked-extension', async () => {
-    const res = await dialog.showOpenDialog(mainWin, {
-      title: 'Выберите папку распакованного расширения Chrome (с manifest.json)',
-      properties: ['openDirectory']
-    });
-    if (res.canceled || !res.filePaths.length) return { ok: false };
-    const extDir = res.filePaths[0];
-    try {
-      const ext = await session.defaultSession.loadExtension(extDir, { allowFileAccess: true });
-      let popupUrl = '';
-      const manifestPath = path.join(extDir, 'manifest.json');
-      if (fs.existsSync(manifestPath)) {
-        const mf = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-        const relPopup = (mf.action && mf.action.default_popup) ||
-                         (mf.browser_action && mf.browser_action.default_popup) ||
-                         (mf.page_action && mf.page_action.default_popup) || '';
-        if (relPopup) {
-          popupUrl = 'chrome-extension://' + ext.id + '/' + relPopup.replace(/^\/+/, '');
-        }
-      }
-      return { ok: true, id: ext.id, name: ext.name, version: ext.version, popupUrl: popupUrl };
-    } catch (err) {
-      return { ok: false, error: err.message };
-    }
-  });
-
-  ipcMain.handle('remove-unpacked-extension', async (event, extId) => {
-    try {
-      session.defaultSession.removeExtension(extId);
-      return true;
-    } catch (e) {
-      return false;
-    }
-  });
-
-  ipcMain.on('open-file-location', (event, filePath) => {
-    if (filePath) {
-      shell.showItemInFolder(filePath);
-    } else {
-      shell.openPath(app.getPath('downloads'));
-    }
-  });
-  
-  ipcMain.handle('set-browser-proxy', async (event, proxyRules) => {
-    try {
-      if (!proxyRules || !proxyRules.trim()) {
-        await session.defaultSession.setProxy({ mode: 'direct' });
-        await incognitoSession.setProxy({ mode: 'direct' });
-        return { ok: true, active: false };
-      }
-      await session.defaultSession.setProxy({ proxyRules: proxyRules.trim() });
-      await incognitoSession.setProxy({ proxyRules: proxyRules.trim() });
-      return { ok: true, active: true };
-    } catch (err) {
-      return { ok: false, error: err.message };
-    }
-  });
-  
-    extPopupWin.loadURL(url);
-    extPopupWin.on('blur', () => {
-      if (extPopupWin && !extPopupWin.isDestroyed()) {
-        extPopupWin.close();
-      }
-    });
-  });
-
-  ipcMain.on('toggle-fullscreen', () => {
-
-    if (mainWin && !mainWin.isDestroyed()) {
-      mainWin.setFullScreen(!mainWin.isFullScreen());
-    }
-  });
-
-  createWindow();
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
-
+setTimeout(() => {
+if (!childWin.isDestroyed()) {
+childWin.close();
+}
+}, 5000);
+});
+}
+});
+ipcMain.on('toggle-adblock', (event, enabled) => {
+adblockEnabled = Boolean(enabled);
+});
+ipcMain.on('clear-incognito-data', async () => {
+try {
+await incognitoSession.clearStorageData();
+await incognitoSession.clearCache();
+} catch (e) {}
+});
+ipcMain.handle('load-unpacked-extension', async () => {
+const res = await dialog.showOpenDialog(mainWin, {
+title: 'Выберите папку распакованного расширения Chrome (с manifest.json)',
+properties: ['openDirectory']
+});
+if (res.canceled || !res.filePaths.length) return { ok: false };
+try {
+const ext = await session.defaultSession.loadExtension(res.filePaths[0], { allowFileAccess: true });
+return { ok: true, id: ext.id, name: ext.name, version: ext.version, path: res.filePaths[0] };
+} catch (err) {
+return { ok: false, error: err.message };
+}
+});
+ipcMain.handle('remove-unpacked-extension', async (event, extId) => {
+try {
+session.defaultSession.removeExtension(extId);
+return true;
+} catch (e) {
+return false;
+}
+});
+ipcMain.handle('set-browser-proxy', async (event, proxyRules) => {
+try {
+if (!proxyRules || !proxyRules.trim()) {
+await session.defaultSession.setProxy({ mode: 'direct' });
+await incognitoSession.setProxy({ mode: 'direct' });
+return { ok: true, active: false };
+}
+await session.defaultSession.setProxy({ proxyRules: proxyRules.trim() });
+await incognitoSession.setProxy({ proxyRules: proxyRules.trim() });
+return { ok: true, active: true };
+} catch (err) {
+return { ok: false, error: err.message };
+}
+});
+ipcMain.on('open-file-location', (event, filePath) => {
+if (filePath) {
+shell.showItemInFolder(filePath);
+} else {
+shell.openPath(app.getPath('downloads'));
+}
+});
+ipcMain.on('toggle-fullscreen', () => {
+if (mainWin && !mainWin.isDestroyed()) {
+mainWin.setFullScreen(!mainWin.isFullScreen());
+}
+});
+createWindow();
+app.on('activate', () => {
+if (BrowserWindow.getAllWindows().length === 0) createWindow();
+});
+});
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
+if (process.platform !== 'darwin') app.quit();
 });
