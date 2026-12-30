@@ -71,7 +71,6 @@
             overflow: hidden;
         }
 
-        /* Панель вкладок */
         .tab-bar {
             display: flex;
             align-items: center;
@@ -166,7 +165,6 @@
             color: var(--text-main);
         }
 
-        /* Панель навигации */
         .nav-bar {
             display: flex;
             align-items: center;
@@ -261,7 +259,6 @@
 
         .star-btn.bookmarked { color: #facc15; }
 
-        /* Панель закладок */
         .bookmarks-bar {
             display: flex;
             align-items: center;
@@ -308,7 +305,6 @@
 
         .bm-del:hover { color: #ef4444; }
 
-        /* Рабочая область */
         .viewport {
             flex: 1;
             position: relative;
@@ -325,7 +321,6 @@
 
         webview.active { display: flex; }
 
-        /* Стартовая страница */
         .home-screen {
             position: absolute;
             inset: 0;
@@ -442,7 +437,6 @@
         .bookmark-icon { font-size: 24px; margin-bottom: 6px; }
         .bookmark-name { font-size: 13px; color: var(--text-main); }
 
-        /* Боковая панель */
         .side-drawer {
             position: absolute;
             top: 0;
@@ -573,13 +567,11 @@
 </head>
 <body>
 
-    <!-- Панель вкладок -->
     <div class="tab-bar" id="tabBar">
         <button class="new-tab-btn" id="newTabBtn" title="Новая вкладка (Ctrl+T)">+</button>
         <button class="new-tab-btn" id="newIncognitoBtn" title="Новая вкладка Инкогнито (Ctrl+Shift+N)">🕵️</button>
     </div>
 
-    <!-- Панель навигации -->
     <div class="nav-bar">
         <div class="brand-mini" id="homeLogoBtn" title="На главную Feixi">
             <svg width="28" height="28" viewBox="0 0 100 100" fill="none">
@@ -608,12 +600,9 @@
         <button class="nav-btn" id="settingsBtn" title="Настройки и темы">⚙️</button>
     </div>
 
-    <!-- Панель закладок -->
     <div class="bookmarks-bar" id="bookmarksBar"></div>
 
-    <!-- Рабочая область -->
     <div class="viewport" id="viewport">
-        <!-- Стартовая страница -->
         <div class="home-screen active" id="homeScreen">
             <div class="logo-container">
                 <svg width="340" height="105" viewBox="0 0 360 110" fill="none">
@@ -661,7 +650,6 @@
             </div>
         </div>
 
-        <!-- Боковая выдвижная панель -->
         <div class="side-drawer" id="sideDrawer">
             <div class="drawer-header">
                 <span id="drawerTitle">Панель</span>
@@ -676,6 +664,8 @@
     <script>
         const { ipcRenderer } = require('electron');
 
+        const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+
         const defaultBookmarks = [
             { title: 'Feixi', url: 'https://feixi1.wixsite.com/feixi' },
             { title: 'Feixi Видео', url: 'https://feixi1.wixsite.com/fevideo' },
@@ -683,7 +673,6 @@
             { title: 'Feixi Игры', url: 'https://feixi1.wixsite.com/feixi-games' }
         ];
 
-        // Встроенный каталог расширений Feixi Store
         const storeCatalog = [
             {
                 id: 'night-reader',
@@ -788,7 +777,6 @@
             });
         }
 
-        // Закладки
         function saveBookmarks() {
             localStorage.setItem('feixi_bookmarks', JSON.stringify(savedBookmarks));
             renderBookmarksBar();
@@ -854,7 +842,6 @@
             bookmarkStarBtn.innerHTML = isBm ? '&#9733;' : '&#9734;';
         }
 
-        // История (не записывается для Инкогнито)
         function addHistoryRecord(title, url, isIncognito) {
             if (isIncognito || !url || url === 'about:blank') return;
             const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -864,14 +851,13 @@
             if (currentDrawer === 'history') renderHistoryDrawer();
         }
 
-        // Вкладки
         function createTab(url = '', incognito = false) {
             tabCounter++;
             const id = 'tab-' + tabCounter;
 
             const webview = document.createElement('webview');
             webview.id = 'frame-' + id;
-            webview.setAttribute('allowpopups', '');
+            webview.setAttribute('useragent', CHROME_UA);
             if (incognito) {
                 webview.setAttribute('partition', 'feixi-incognito');
             }
@@ -925,10 +911,6 @@
                     updateNavButtons();
                     updateStarState();
                 }
-            });
-
-            webview.addEventListener('new-window', (e) => {
-                createTab(e.url, tabObj.incognito);
             });
 
             tabs.push(tabObj);
@@ -1010,7 +992,6 @@
             tabs[index].webview.remove();
             tabs.splice(index, 1);
 
-            // Если закрыли последнюю вкладку Инкогнито — стираем все временные данные
             if (wasIncognito && !tabs.some(t => t.incognito)) {
                 ipcRenderer.send('clear-incognito-data');
                 showToast('Данные сеанса Инкогнито очищены');
@@ -1107,7 +1088,6 @@
             }
         }
 
-        // Картинка в картинке (PiP)
         function triggerPictureInPicture() {
             const tab = getActiveTab();
             if (!tab || !tab.url) {
@@ -1133,7 +1113,6 @@
             }).catch(() => showToast('Сайт запретил PiP для этого плеера'));
         }
 
-        // Боковые панели
         function openDrawer(type) {
             if (currentDrawer === type && sideDrawer.classList.contains('open')) {
                 closeDrawer();
@@ -1335,14 +1314,15 @@
             document.getElementById('settingsAdblockCheck').onchange = (e) => { settings.adblock = e.target.checked; applySettings(); };
         }
 
-        // События от main.js
         ipcRenderer.on('ad-blocked', () => {
             blockedAdsCount++;
             document.getElementById('adCountBadge').textContent = blockedAdsCount;
         });
 
         ipcRenderer.on('open-new-tab', (event, data) => {
-            createTab(data.url, Boolean(data.incognito));
+            if (data && data.url) {
+                createTab(data.url, Boolean(data.incognito));
+            }
         });
 
         ipcRenderer.on('open-search-query', (event, query) => {
@@ -1375,7 +1355,6 @@
             }
         });
 
-        // События кнопок
         newTabBtn.onclick = () => createTab('', false);
         newIncognitoBtn.onclick = () => createTab('', true);
         bookmarkStarBtn.onclick = toggleCurrentBookmark;
