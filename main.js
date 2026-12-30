@@ -4,6 +4,8 @@ const path = require('path');
 let mainWin = null;
 let adblockEnabled = true;
 
+const CHROME_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+
 const adBlockPatterns = [
   '*://*.doubleclick.net/*',
   '*://*.googlesyndication.com/*',
@@ -27,6 +29,8 @@ const adBlockPatterns = [
 ];
 
 function setupSessionHooks(ses) {
+  ses.setUserAgent(CHROME_USER_AGENT);
+
   ses.webRequest.onBeforeRequest({ urls: adBlockPatterns }, (details, callback) => {
     if (adblockEnabled) {
       if (mainWin && !mainWin.isDestroyed()) {
@@ -249,14 +253,86 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  app.userAgentFallback = CHROME_USER_AGENT;
+
   setupSessionHooks(session.defaultSession);
 
-  // Отдельная временная сессия для вкладок Инкогнито (в памяти, без записи на диск)
   const incognitoSession = session.fromPartition('feixi-incognito');
   setupSessionHooks(incognitoSession);
 
   app.on('web-contents-created', (event, contents) => {
     attachContextMenu(contents);
+
+    if (contents.getType() === 'webview') {
+      contents.setUserAgent(CHROME_USER_AGENT);
+
+      // Когда сайт вызывает window.open('', '_blank') (как делает Яндекс),
+      // сначала приходит пустой about:blank, а затем внутри созданного окна срабатывает редирект.
+      // Поэтому разрешаем скрытое окно без рамки, ждём реальный URL и сразу переносим его во вкладку.
+      contents.setWindowOpenHandler((details) => {
+        const targetUrl = details.url;
+        const isIncognito = contents.session === incognitoSession;
+
+        if (targetUrl && targetUrl !== 'about:blank' && !targetUrl.startsWith('javascript:')) {
+          if (mainWin && !mainWin.isDestroyed()) {
+            mainWin.webContents.send('open-new-tab', {
+              url: targetUrl,
+              incognito: isIncognito
+            });
+          }
+          return { action: 'deny' };
+        }
+
+        return {
+          action: 'allow',
+          overrideBrowserWindowOptions: {
+            show: false,
+            width: 1,
+            height: 1,
+            skipTaskbar: true,
+            webPreferences: {
+              session: contents.session
+            }
+          }
+        };
+      });
+
+      contents.on('did-create-window', (childWin) => {
+        let transferred = false;
+        const isIncognito = contents.session === incognitoSession;
+
+        const transferUrl = (url) => {
+          if (transferred) return;
+          if (url && url !== 'about:blank' && !url.startsWith('javascript:')) {
+            transferred = true;
+            if (mainWin && !mainWin.isDestroyed()) {
+              mainWin.webContents.send('open-new-tab', {
+                url: url,
+                incognito: isIncognito
+              });
+            }
+            if (!childWin.isDestroyed()) {
+              childWin.destroy();
+            }
+          }
+        };
+
+        childWin.webContents.on('will-navigate', (e, url) => {
+          e.preventDefault();
+          transferUrl(url);
+        });
+
+        childWin.webContents.on('did-navigate', (e, url) => {
+          transferUrl(url);
+        });
+
+        setTimeout(() => {
+          if (!childWin.isDestroyed()) {
+            childWin.destroy();
+          }
+        }, 4000);
+      });
+    }
   });
 
   ipcMain.on('toggle-adblock', (event, enabled) => {
