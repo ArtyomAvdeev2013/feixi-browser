@@ -426,14 +426,12 @@ app.whenReady().then(() => {
         extPopupWin.close();
       }
     });
-  });
     extPopupWin.loadURL(url);
     extPopupWin.on('blur', () => {
       if (extPopupWin && !extPopupWin.isDestroyed()) {
         extPopupWin.close();
       }
     });
-  });
 
   ipcMain.on('toggle-fullscreen', () => {
     if (mainWin && !mainWin.isDestroyed()) {
@@ -446,7 +444,6 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
-});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
