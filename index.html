@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Feixi Browser 1.4</title>
+    <title>Feixi Browser 1.3</title>
     <style>
         :root {
             --bg-main: #121212;
@@ -471,15 +471,6 @@
         .drawer.open {
             display: flex;
         }
-                .ext-popup-box {
-            position: absolute; top: 8px; right: 50px; width: 380px; height: 530px;
-            background: #1e1e1e; border: 1px solid var(--border); border-radius: 12px;
-            box-shadow: 0 14px 36px rgba(0,0,0,0.6); display: none; flex-direction: column;
-            overflow: hidden; z-index: 60;
-        }
-        .ext-popup-box.open { display: flex; }
-        .ext-popup-box webview { position: relative; display: flex; flex: 1; }
-
 
         .drawer-header {
             display: flex;
@@ -569,13 +560,7 @@
     </div>
 
     <div class="bookmarks-bar" id="bookmarksBar"></div>
-        <div class="ext-popup-box" id="extPopupBox">
-            <div class="drawer-header" style="padding: 8px 12px;">
-                <span id="extPopupTitle">Меню расширения</span>
-                <button class="btn-small" onclick="closeExtPopup()">✕</button>
-            </div>
-            <webview id="extPopupWebview" allowpopups></webview>
-        </div>
+
     <div class="viewport" id="viewport">
         <div class="home-screen active" id="homeScreen">
             <div class="logo-container">
@@ -584,7 +569,7 @@
                     <path d="M53 23C34.8 23 20 37.1 20 54.5C20 61.5 22.4 68 26.5 73.3L22 88L38 82.3C42.5 84.6 47.6 86 53 86C71.2 86 86 71.9 86 54.5C86 37.1 71.2 23 53 23Z" stroke="currentColor" stroke-width="8.5" stroke-linejoin="round"/>
                     <path d="M45 41L67 54.5L45 68V41Z" fill="currentColor"/>
                     <text x="106" y="72" fill="currentColor" font-family="'Arial Rounded MT Bold', 'Segoe UI', sans-serif" font-weight="900" font-size="70" letter-spacing="-1">feixi</text>
-                    <text x="109" y="96" fill="currentColor" font-family="'Segoe UI', sans-serif" font-weight="800" font-size="18" letter-spacing="3">БРАУЗЕР 1.4</text>
+                    <text x="109" y="96" fill="currentColor" font-family="'Segoe UI', sans-serif" font-weight="800" font-size="18" letter-spacing="3">БРАУЗЕР 1.3</text>
                 </svg>
             </div>
 
@@ -629,15 +614,6 @@
                 <span>Магазин расширений Feixi</span>
                 <button class="btn-small" onclick="closeDrawers()">✕</button>
             </div>
-                        <div style="background:var(--bg-card); padding:10px; border-radius:8px; display:flex; flex-direction:column; gap:6px;">
-                <div style="font-weight:600; font-size:13px;">🌐 Прокси / VPN туннель</div>
-                <input type="text" id="proxyInput" placeholder="Например: socks5://127.0.0.1:1080 или http://ip:port" style="background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); padding:6px 8px; border-radius:6px; font-size:12px;">
-                <div style="display:flex; gap:6px;">
-                    <button class="btn-primary" id="proxyOnBtn" style="flex:1;">Включить</button>
-                    <button class="btn-small" id="proxyOffBtn">Отключить</button>
-                </div>
-                <div id="proxyStatus" style="font-size:11px; color:var(--text-muted);">Статус: выключен (прямое соединение)</div>
-            </div>
             <button class="btn-primary" id="loadExtBtn">+ Загрузить расширение Chrome (папка)</button>
             <div id="builtInExts" style="display:flex; flex-direction:column; gap:8px;"></div>
             <div id="customExts" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -666,7 +642,7 @@
 
         <div class="drawer" id="settingsDrawer">
             <div class="drawer-header">
-                <span>Настройки Feixi 1.4</span>
+                <span>Настройки Feixi 1.3</span>
                 <button class="btn-small" onclick="closeDrawers()">✕</button>
             </div>
             <div>
@@ -1097,61 +1073,18 @@
             });
         }
 
-        const savedProxy = localStorage.getItem('feixi_proxy') || '';
-        document.getElementById('proxyInput').value = savedProxy;
-
-        document.getElementById('proxyOnBtn').onclick = async () => {
-            const val = document.getElementById('proxyInput').value.trim();
-            if (!val) return alert('Введите адрес прокси (например: socks5://127.0.0.1:1080)');
-            const res = await ipcRenderer.invoke('set-browser-proxy', val);
-            if (res.ok) {
-                localStorage.setItem('feixi_proxy', val);
-                document.getElementById('proxyStatus').textContent = 'Статус: включён (' + val + ')';
-                document.getElementById('proxyStatus').style.color = '#4ade80';
-            } else {
-                alert('Ошибка прокси: ' + res.error);
-            }
-        };
-
-        document.getElementById('proxyOffBtn').onclick = async () => {
-            await ipcRenderer.invoke('set-browser-proxy', '');
-            document.getElementById('proxyStatus').textContent = 'Статус: выключен (прямое соединение)';
-            document.getElementById('proxyStatus').style.color = 'var(--text-muted)';
-        };
-
         document.getElementById('loadExtBtn').onclick = async () => {
             const res = await ipcRenderer.invoke('load-unpacked-extension');
             if (res.ok) {
                 const customBox = document.getElementById('customExts');
                 const row = document.createElement('div');
                 row.className = 'list-item';
-                const title = document.createElement('span');
-                title.textContent = '🧩 ' + res.name;
-                const btns = document.createElement('div');
-                btns.style.display = 'flex';
-                btns.style.gap = '4px';
-
-                if (res.popupUrl) {
-                    const menuBtn = document.createElement('button');
-                    menuBtn.className = 'btn-primary';
-                    menuBtn.textContent = 'Меню';
-                    menuBtn.onclick = () => openExtPopup(res.name, res.popupUrl);
-                    btns.appendChild(menuBtn);
-                }
-
-                const delBtn = document.createElement('button');
-                delBtn.className = 'btn-small';
-                delBtn.textContent = 'Удалить';
-                delBtn.onclick = async () => {
+                row.innerHTML = `<span>🧩 ${res.name} (${res.version})</span><button class="btn-small">Удалить</button>`;
+                row.querySelector('button').onclick = async () => {
                     await ipcRenderer.invoke('remove-unpacked-extension', res.id);
                     row.remove();
                 };
-                btns.appendChild(delBtn);
-
-                row.append(title, btns);
                 customBox.appendChild(row);
-            } else if (res.error) {
-                alert('Ошибка: ' + res.error);
             }
         };
 
