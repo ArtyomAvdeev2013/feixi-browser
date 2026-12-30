@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Feixi Browser 1.3</title>
+    <title>Feixi Browser 1.4</title>
     <style>
         :root {
             --bg-main: #121212;
@@ -201,6 +201,35 @@
             cursor: default;
         }
 
+        .ext-pin-list {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .ext-pin-btn {
+            background: var(--bg-tab);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            height: 30px;
+            padding: 0 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+
+        .ext-pin-btn:hover {
+            border-color: var(--accent);
+        }
+
+        .ext-pin-btn img {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+        }
         .ad-badge {
             position: absolute;
             top: 2px;
@@ -413,10 +442,6 @@
             white-space: nowrap;
         }
 
-        .assistant-search-btn:hover {
-            opacity: 0.92;
-        }
-
         .quick-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -454,8 +479,8 @@
             position: absolute;
             top: 8px;
             right: 12px;
-            width: 350px;
-            max-height: 78vh;
+            width: 370px;
+            max-height: 82vh;
             background-color: var(--bg-panel);
             border: 1px solid var(--border);
             border-radius: 12px;
@@ -522,386 +547,104 @@
             border-radius: 6px;
             width: 100%;
         }
-    </style>
-</head>
-<body>
 
-    <div class="tab-bar" id="tabBar">
-        <button class="new-tab-btn" id="newTabBtn" title="Новая вкладка (Ctrl+T)">+</button>
-    </div>
+        /* Всплывающее меню расширения (Browsec VPN и др.) */
+        .ext-popup-box {
+            position: absolute;
+            top: 8px;
+            right: 60px;
+            width: 380px;
+            height: 540px;
+            background: #1e1e1e;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 60;
+        }
 
-    <div class="nav-bar" id="navBar">
-        <div class="brand-mini" id="homeLogoBtn" title="На главную Feixi">
-            <svg width="26" height="26" viewBox="0 0 100 100" fill="none">
-                <path d="M22 36L10 28L25 22L23 8L37 16L46 5L51 19" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M52 22C33.2 22 18 36.5 18 54.5C18 61.8 20.5 68.5 24.8 74L20 89L36.5 83.2C41.2 85.6 46.4 87 52 87C70.8 87 86 72.4 86 54.5C86 36.5 70.8 22 52 22Z" stroke="currentColor" stroke-width="9" stroke-linejoin="round"/>
-                <path d="M44 41L67 54.5L44 68V41Z" fill="currentColor"/>
-            </svg>
-        </div>
+        .ext-popup-box.open {
+            display: flex;
+        }
 
-        <button class="nav-btn" id="backBtn" title="Назад">&#8592;</button>
-        <button class="nav-btn" id="forwardBtn" title="Вперёд">&#8594;</button>
-        <button class="nav-btn" id="reloadBtn" title="Обновить (F5)">&#8635;</button>
-        <button class="nav-btn" id="homeBtn" title="Домой">&#8962;</button>
+        .ext-popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            font-weight: 600;
+        }
 
-        <div class="address-bar">
-            <span class="incognito-pill" id="incognitoPill">Инкогнито</span>
-            <input type="text" class="address-input" id="addressInput" placeholder="Поиск в Яндексе или введите адрес...">
-            <button class="star-btn" id="starBtn" title="Добавить в закладки (Ctrl+D)">&#9734;</button>
-        </div>
+        .ext-popup-box webview {
+            position: relative;
+            display: flex;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+        }
 
-        <button class="nav-btn" id="pipBtn" title="Картинка в картинке (PiP)">📺</button>
-        <button class="nav-btn" id="incognitoBtn" title="Новая вкладка Инкогнито (Ctrl+Shift+N)">🕵️</button>
-        <button class="nav-btn" id="adblockBtn" title="Блокировщик рекламы">🛡️<span class="ad-badge" id="adBadge">0</span></button>
-        <button class="nav-btn" id="extensionsBtn" title="Магазин расширений Feixi">🧩</button>
-        <button class="nav-btn" id="downloadsBtn" title="Загрузки (Ctrl+J)">⬇️</button>
-        <button class="nav-btn" id="historyBtn" title="История (Ctrl+H)">🕒</button>
-        <button class="nav-btn" id="settingsBtn" title="Настройки">⚙️</button>
-    </div>
+        /* Поиск по странице Ctrl+F */
+        .find-bar {
+            position: absolute;
+            top: 8px;
+            right: 24px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 6px 10px;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            z-index: 55;
+        }
 
-    <div class="bookmarks-bar" id="bookmarksBar"></div>
+        .find-bar.open {
+            display: flex;
+        }
 
-    <div class="viewport" id="viewport">
-        <div class="home-screen active" id="homeScreen">
-            <div class="logo-container">
-                <svg width="310" height="105" viewBox="0 0 340 115" fill="none">
-                    <path d="M24 38L11 30L26 24L24 9L38 17L47 6L52 20" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M53 23C34.8 23 20 37.1 20 54.5C20 61.5 22.4 68 26.5 73.3L22 88L38 82.3C42.5 84.6 47.6 86 53 86C71.2 86 86 71.9 86 54.5C86 37.1 71.2 23 53 23Z" stroke="currentColor" stroke-width="8.5" stroke-linejoin="round"/>
-                    <path d="M45 41L67 54.5L45 68V41Z" fill="currentColor"/>
-                    <text x="106" y="72" fill="currentColor" font-family="'Arial Rounded MT Bold', 'Segoe UI', sans-serif" font-weight="900" font-size="70" letter-spacing="-1">feixi</text>
-                    <text x="109" y="96" fill="currentColor" font-family="'Segoe UI', sans-serif" font-weight="800" font-size="18" letter-spacing="3">БРАУЗЕР 1.3</text>
-                </svg>
-            </div>
-
-            <form class="home-search-box" id="homeSearchForm">
-                <input type="text" class="home-search-input" id="homeSearchInput" placeholder="Поиск в Яндексе или URL..." autocomplete="off">
-                <button type="submit" class="home-search-btn">Найти</button>
-            </form>
-
-            <form class="assistant-search-box" id="assistantSearchForm">
-                <div class="assistant-logo" title="Feixi Assistant">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                        <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#FFFFFF"/>
-                        <circle cx="19" cy="5" r="1.5" fill="#FFFFFF"/>
-                    </svg>
-                </div>
-                <input type="text" class="home-search-input" id="assistantSearchInput" placeholder="Спросить Feixi Assistant..." autocomplete="off">
-                <button type="submit" class="assistant-search-btn">Спросить</button>
-            </form>
-
-            <div class="quick-grid">
-                <div class="quick-card" data-url="https://feixi1.wixsite.com/feixi">
-                    <div class="quick-icon">🚀</div>
-                    <div class="quick-name">Feixi</div>
-                </div>
-                <div class="quick-card" data-url="https://feixi1.wixsite.com/fevideo">
-                    <div class="quick-icon">🎬</div>
-                    <div class="quick-name">Feixi Видео</div>
-                </div>
-                <div class="quick-card" data-url="https://feixi1.wixsite.com/feixi-music">
-                    <div class="quick-icon">🎵</div>
-                    <div class="quick-name">Feixi Музыка</div>
-                </div>
-                <div class="quick-card" data-url="https://feixi1.wixsite.com/feixi-games">
-                    <div class="quick-icon">🎮</div>
-                    <div class="quick-name">Feixi Игры</div>
+        .find-bar input {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            width: 180px;
+        }
+                    <div>
+                <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Папка сохранения загрузок и скриншотов</div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <input type="text" id="downloadPathInput" readonly style="flex:1; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); padding:6px 8px; border-radius:6px; font-size:12px;">
+                    <button class="btn-small" id="chooseFolderBtn">Изменить</button>
                 </div>
             </div>
-        </div>
-
-        <div class="drawer" id="extensionsDrawer">
-            <div class="drawer-header">
-                <span>Магазин расширений Feixi</span>
-                <button class="btn-small" onclick="closeDrawers()">✕</button>
-            </div>
-            <button class="btn-primary" id="loadExtBtn">+ Загрузить расширение Chrome (папка)</button>
-            <div id="builtInExts" style="display:flex; flex-direction:column; gap:8px;"></div>
-            <div id="customExts" style="display:flex; flex-direction:column; gap:8px;"></div>
-        </div>
-
-        <div class="drawer" id="downloadsDrawer">
-            <div class="drawer-header">
-                <span>Загрузки</span>
-                <button class="btn-small" onclick="closeDrawers()">✕</button>
-            </div>
-            <div id="downloadsList" style="display:flex; flex-direction:column; gap:8px;">
-                <span style="color:var(--text-muted); font-size:13px;">Загрузок пока нет</span>
-            </div>
-        </div>
-
-        <div class="drawer" id="historyDrawer">
-            <div class="drawer-header">
-                <span>История просмотров</span>
-                <div style="display:flex; gap:6px;">
-                    <button class="btn-small" id="clearHistoryBtn">Очистить</button>
-                    <button class="btn-small" onclick="closeDrawers()">✕</button>
-                </div>
-            </div>
-            <div id="historyList" style="display:flex; flex-direction:column; gap:8px;"></div>
-        </div>
-
-        <div class="drawer" id="settingsDrawer">
-            <div class="drawer-header">
-                <span>Настройки Feixi 1.3</span>
-                <button class="btn-small" onclick="closeDrawers()">✕</button>
+            <div style="display:flex; align-items:center; justify-content:space-between; font-size:13px;">
+                <span>Всегда спрашивать, куда сохранить</span>
+                <input type="checkbox" id="askDownloadCheck" style="width:16px; height:16px; cursor:pointer;">
             </div>
             <div>
-                <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Тема оформления</div>
-                <select id="themeSelect">
-                    <option value="dark">Тёмная Feixi (по умолчанию)</option>
-                    <option value="blue">Ночная синяя</option>
-                    <option value="light">Светлая</option>
-                </select>
+                <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Масштаб страниц</div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button class="btn-small" id="zoomOutBtn">-</button>
+                    <span id="zoomLabel" style="font-size:13px; font-weight:600; min-width:44px; text-align:center;">100%</span>
+                    <button class="btn-small" id="zoomInBtn">+</button>
+                    <button class="btn-small" id="zoomResetBtn">Сброс</button>
+                </div>
             </div>
-            <div>
-                <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Поисковая система</div>
-                <select id="searchEngineSelect">
-                    <option value="yandex">Яндекс</option>
-                    <option value="rusite">РуСайт (Google CSE)</option>
-                    <option value="google">Google</option>
-                    <option value="duckduckgo">DuckDuckGo</option>
-                </select>
+            <div style="display:flex; align-items:center; justify-content:space-between; font-size:13px;">
+                <span>Показывать панель закладок</span>
+                <input type="checkbox" id="showBookmarksCheck" checked style="width:16px; height:16px; cursor:pointer;">
             </div>
+            <button class="btn-small" id="clearCacheBtn" style="width:100%; margin-top:4px;">Очистить историю и кеш</button>
         </div>
     </div>
-
-    <script>
-        const { ipcRenderer, clipboard } = require('electron');
-
-        const ASSISTANT_URL = 'https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/12/07/14/20261207143958-9W1WJWY7.json';
-
-        const SEARCH_ENGINES = {
-            yandex: { name: 'Яндекс', url: 'https://ya.ru/search/?text=' },
-            rusite: { name: 'РуСайт', url: 'https://cse.google.com/cse?cx=4032145758b3047ff#gsc.tab=0&gsc.q=' },
-            google: { name: 'Google', url: 'https://www.google.com/search?q=' },
-            duckduckgo: { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' }
-        };
-
-        let tabs = [];
-        let activeTabId = null;
-        let tabCounter = 0;
-        let blockedCount = 0;
-        let adblockOn = true;
-
-        let bookmarks = JSON.parse(localStorage.getItem('feixi_bookmarks') || '[{"title":"Feixi","url":"https://feixi1.wixsite.com/feixi"},{"title":"Feixi Видео","url":"https://feixi1.wixsite.com/fevideo"},{"title":"Feixi Музыка","url":"https://feixi1.wixsite.com/feixi-music"},{"title":"Feixi Игры","url":"https://feixi1.wixsite.com/feixi-games"}]');
-        let historyItems = JSON.parse(localStorage.getItem('feixi_history') || '[]');
-        let currentTheme = localStorage.getItem('feixi_theme') || 'dark';
-        let currentEngine = localStorage.getItem('feixi_engine') || 'yandex';
-
-        let builtInExtensions = JSON.parse(localStorage.getItem('feixi_builtin_exts') || JSON.stringify([
-            { id: 'dark-reader', name: 'Ночной режим страниц', desc: 'Инвертирует светлые сайты', enabled: false },
-            { id: 'big-font', name: 'Крупный шрифт', desc: 'Увеличивает читаемость текста на 15%', enabled: false },
-            { id: 'no-shorts', name: 'Скрытие Shorts', desc: 'Убирает короткие вертикальные ролики', enabled: false }
-        ]));
-
-        const tabBar = document.getElementById('tabBar');
-        const newTabBtn = document.getElementById('newTabBtn');
-        const navBar = document.getElementById('navBar');
-        const viewport = document.getElementById('viewport');
-        const homeScreen = document.getElementById('homeScreen');
-        const addressInput = document.getElementById('addressInput');
-        const homeSearchInput = document.getElementById('homeSearchInput');
-        const assistantSearchInput = document.getElementById('assistantSearchInput');
-        const starBtn = document.getElementById('starBtn');
-        const incognitoPill = document.getElementById('incognitoPill');
-
-        function applyTheme(theme) {
-            document.body.className = theme === 'dark' ? '' : 'theme-' + theme;
-            document.getElementById('themeSelect').value = theme;
-            localStorage.setItem('feixi_theme', theme);
-        }
-
-        function applySearchEngine(engine) {
-            currentEngine = engine;
-            localStorage.setItem('feixi_engine', engine);
-            document.getElementById('searchEngineSelect').value = engine;
-            const name = SEARCH_ENGINES[engine].name;
-            addressInput.placeholder = `Поиск в ${name} или введите адрес...`;
-            homeSearchInput.placeholder = `Поиск в ${name} или URL...`;
-        }
-
-        function createTab(url = '', incognito = false) {
-            tabCounter++;
-            const id = 'tab-' + tabCounter;
-
-            const webview = document.createElement('webview');
-            webview.id = 'wv-' + id;
-            webview.setAttribute('allowpopups', '');
-            if (incognito) {
-                webview.setAttribute('partition', 'feixi-incognito');
-            }
-
-            const tabObj = {
-                id,
-                title: incognito ? 'Инкогнито' : 'Новая вкладка',
-                url: '',
-                favicon: '',
-                incognito,
-                webview
-            };
-
-            webview.addEventListener('page-title-updated', (e) => {
-                tabObj.title = e.title || tabObj.url;
-                renderTabs();
-            });
-
-            webview.addEventListener('page-favicon-updated', (e) => {
-                if (e.favicons && e.favicons.length > 0) {
-                    tabObj.favicon = e.favicons[0];
-                    renderTabs();
-                }
-            });
-
-            webview.addEventListener('did-navigate', (e) => {
-                tabObj.url = e.url;
-                if (tabObj.id === activeTabId) {
-                    addressInput.value = e.url;
-                    updateStarButton();
-                    updateNavButtons();
-                }
-                if (!tabObj.incognito && e.url.startsWith('http')) {
-                    addHistory(tabObj.title, e.url);
-                }
-            });
-
-            webview.addEventListener('did-navigate-in-page', (e) => {
-                if (e.isMainFrame) {
-                    tabObj.url = e.url;
-                    if (tabObj.id === activeTabId) {
-                        addressInput.value = e.url;
-                        updateStarButton();
-                    }
-                }
-            });
-
-            webview.addEventListener('dom-ready', () => {
-                applyExtensionsToWebview(webview);
-            });
-
-            viewport.appendChild(webview);
-            tabs.push(tabObj);
-            switchTab(id);
-
-            if (url) {
-                navigateTo(url);
-            }
-        }
-
-        function renderTabs() {
-            document.querySelectorAll('.tab').forEach(el => el.remove());
-
-            tabs.forEach(tab => {
-                const el = document.createElement('div');
-                el.className = 'tab' + (tab.id === activeTabId ? ' active' : '') + (tab.incognito ? ' incognito' : '');
-                el.onclick = () => switchTab(tab.id);
-
-                if (tab.favicon && tab.url) {
-                    const img = document.createElement('img');
-                    img.className = 'tab-favicon';
-                    img.src = tab.favicon;
-                    img.onerror = () => { img.style.display = 'none'; };
-                    el.appendChild(img);
-                }
-
-                const title = document.createElement('span');
-                title.className = 'tab-title';
-                title.textContent = (tab.incognito ? '🕵️ ' : '') + tab.title;
-
-                const close = document.createElement('span');
-                close.className = 'tab-close';
-                close.innerHTML = '&times;';
-                close.onclick = (e) => {
-                    e.stopPropagation();
-                    closeTab(tab.id);
-                };
-
-                el.appendChild(title);
-                el.appendChild(close);
-                tabBar.insertBefore(el, newTabBtn);
-            });
-        }
-
-        function switchTab(id) {
-            activeTabId = id;
-            const current = getActiveTab();
-
-            tabs.forEach(t => t.webview.classList.remove('active'));
-
-            if (!current || !current.url) {
-                homeScreen.classList.add('active');
-                addressInput.value = '';
-            } else {
-                homeScreen.classList.remove('active');
-                current.webview.classList.add('active');
-                addressInput.value = current.url;
-            }
-
-            if (current && current.incognito) {
-                navBar.classList.add('incognito-bar');
-                incognitoPill.classList.add('visible');
-            } else {
-                navBar.classList.remove('incognito-bar');
-                incognitoPill.classList.remove('visible');
-            }
-
-            updateStarButton();
-            updateNavButtons();
-            renderTabs();
-        }
-
-        function closeTab(id) {
-            const idx = tabs.findIndex(t => t.id === id);
-            if (idx === -1) return;
-
-            const wasIncognito = tabs[idx].incognito;
-            tabs[idx].webview.remove();
-            tabs.splice(idx, 1);
-
-            if (wasIncognito && !tabs.some(t => t.incognito)) {
-                ipcRenderer.send('clear-incognito-data');
-            }
-
-            if (tabs.length === 0) {
-                createTab();
-            } else if (activeTabId === id) {
-                switchTab(tabs[Math.max(0, idx - 1)].id);
-            } else {
-                renderTabs();
-            }
-        }
-
-        function getActiveTab() {
-            return tabs.find(t => t.id === activeTabId);
-        }
-
-        function navigateTo(input) {
-            const tab = getActiveTab();
-            if (!tab) return;
-
-            let target = input.trim();
-            if (!target) {
-                goHome();
-                return;
-            }
-
-            const isUrl = /^(https?:\/\/)?([\w-]+\.)+[\w-]+(:\d+)?(\/.*)?$/i.test(target);
-            if (isUrl) {
-                if (!/^https?:\/\//i.test(target)) {
-                    target = 'https://' + target;
-                }
-            } else {
-                target = SEARCH_ENGINES[currentEngine].url + encodeURIComponent(target);
-            }
-
-            tab.url = target;
-            tab.favicon = '';
-            homeScreen.classList.remove('active');
-            tab.webview.classList.add('active');
-            tab.webview.src = target;
-            addressInput.value = target;
-            renderTabs();
-        }
-
         function openAssistantWithQuery(query) {
             const q = query.trim();
             if (!q) {
@@ -923,25 +666,8 @@
 
             const onReady = () => {
                 setTimeout(() => {
-                    tab.webview.executeJavaScript(`
-                        (function() {
-                            const queryText = ${JSON.stringify(q)};
-                            const tryFill = () => {
-                                const input = document.querySelector('textarea, input[type="text"]');
-                                if (input) {
-                                    const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set ||
-                                                         Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
-                                    if (nativeSetter) nativeSetter.call(input, queryText);
-                                    else input.value = queryText;
-                                    input.dispatchEvent(new Event('input', { bubbles: true }));
-                                    const btn = document.querySelector('button[type="submit"], button[aria-label*="Send"], button[aria-label*="Отправить"]');
-                                    if (btn) btn.click();
-                                }
-                            };
-                            setTimeout(tryFill, 1200);
-                            setTimeout(tryFill, 2800);
-                        })();
-                    `).catch(() => {});
+                    const js = "(function() { var queryText = " + JSON.stringify(q) + "; var tryFill = function() { var input = document.querySelector('textarea, input[type=\"text\"]'); if (input) { var s = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value'); var s2 = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value'); if (s && s.set) s.set.call(input, queryText); else if (s2 && s2.set) s2.set.call(input, queryText); else input.value = queryText; input.dispatchEvent(new Event('input', { bubbles: true })); var btn = document.querySelector('button[type=\"submit\"], button[aria-label*=\"Send\"], button[aria-label*=\"Отправить\"]'); if (btn) btn.click(); } }; setTimeout(tryFill, 1200); setTimeout(tryFill, 2800); })();";
+                    tab.webview.executeJavaScript(js).catch(() => {});
                 }, 500);
                 tab.webview.removeEventListener('dom-ready', onReady);
             };
@@ -970,15 +696,14 @@
         }
 
         function renderBookmarks() {
-            const bar = document.getElementById('bookmarksBar');
-            bar.innerHTML = '';
+            bookmarksBar.innerHTML = '';
             bookmarks.forEach((bm) => {
                 const item = document.createElement('div');
                 item.className = 'bookmark-item';
                 const domain = new URL(bm.url).hostname;
-                item.innerHTML = `<img src="https://www.google.com/s2/favicons?domain=${domain}&sz=32" onerror="this.style.display='none'"><span>${bm.title}</span>`;
+                item.innerHTML = '<img src="https://google.com' + domain + '&sz=32" onerror="this.style.display=\'none\'"><span>' + bm.title + '</span>';
                 item.onclick = () => navigateTo(bm.url);
-                bar.appendChild(item);
+                bookmarksBar.appendChild(item);
             });
         }
 
@@ -1025,7 +750,7 @@
                 const row = document.createElement('div');
                 row.className = 'list-item';
                 row.style.cursor = 'pointer';
-                row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.title}</span><span style="color:var(--text-muted); font-size:11px;">${item.time}</span>`;
+                row.innerHTML = '<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + item.title + '</span><span style="color:var(--text-muted); font-size:11px;">' + item.time + '</span>';
                 row.onclick = () => {
                     closeDrawers();
                     navigateTo(item.url);
@@ -1034,23 +759,19 @@
             });
         }
 
-        function renderExtensions() {
+        function renderBuiltInExtensions() {
             const box = document.getElementById('builtInExts');
             box.innerHTML = '';
             builtInExtensions.forEach((ext, i) => {
                 const row = document.createElement('div');
                 row.className = 'list-item';
-                row.innerHTML = `
-                    <div>
-                        <div style="font-weight:600;">${ext.name}</div>
-                        <div style="font-size:11px; color:var(--text-muted);">${ext.desc}</div>
-                    </div>
-                    <button class="${ext.enabled ? 'btn-primary' : 'btn-small'}">${ext.enabled ? 'Вкл' : 'Выкл'}</button>
-                `;
+                const btnCls = ext.enabled ? 'btn-primary' : 'btn-small';
+                const btnTxt = ext.enabled ? 'Вкл' : 'Выкл';
+                row.innerHTML = '<div><div style="font-weight:600;">' + ext.name + '</div><div style="font-size:11px; color:var(--text-muted);">' + ext.desc + '</div></div><button class="' + btnCls + '">' + btnTxt + '</button>';
                 row.querySelector('button').onclick = () => {
                     builtInExtensions[i].enabled = !builtInExtensions[i].enabled;
                     localStorage.setItem('feixi_builtin_exts', JSON.stringify(builtInExtensions));
-                    renderExtensions();
+                    renderBuiltInExtensions();
                     const tab = getActiveTab();
                     if (tab && tab.url) tab.webview.reload();
                 };
@@ -1072,157 +793,37 @@
                 }
             });
         }
-
-        document.getElementById('loadExtBtn').onclick = async () => {
-            const res = await ipcRenderer.invoke('load-unpacked-extension');
-            if (res.ok) {
-                const customBox = document.getElementById('customExts');
-                const row = document.createElement('div');
-                row.className = 'list-item';
-                row.innerHTML = `<span>🧩 ${res.name} (${res.version})</span><button class="btn-small">Удалить</button>`;
-                row.querySelector('button').onclick = async () => {
-                    await ipcRenderer.invoke('remove-unpacked-extension', res.id);
-                    row.remove();
-                };
-                customBox.appendChild(row);
-            }
-        };
-
-        function closeDrawers() {
-            document.querySelectorAll('.drawer').forEach(d => d.classList.remove('open'));
-        }
-
-        function toggleDrawer(id) {
-            const el = document.getElementById(id);
-            const isOpen = el.classList.contains('open');
-            closeDrawers();
-            if (!isOpen) {
-                if (id === 'historyDrawer') renderHistory();
-                if (id === 'extensionsDrawer') renderExtensions();
-                el.classList.add('open');
-            }
-        }
-
-        ipcRenderer.on('open-new-tab', (e, data) => {
-            createTab(data.url, Boolean(data.incognito));
-        });
-
-        ipcRenderer.on('open-search-query', (e, text) => {
-            createTab();
-            navigateTo(text);
-        });
-
-        ipcRenderer.on('ad-blocked', () => {
-            blockedCount++;
-            document.getElementById('adBadge').textContent = blockedCount;
-        });
-
-        ipcRenderer.on('download-started', (e, item) => {
-            const list = document.getElementById('downloadsList');
-            if (list.children.length === 1 && list.children[0].tagName === 'SPAN') list.innerHTML = '';
-            const row = document.createElement('div');
-            row.className = 'list-item';
-            row.id = 'dl-' + item.id;
-            row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis;">${item.filename}</span><span class="dl-stat">Загрузка...</span>`;
-            list.prepend(row);
-        });
-
-        ipcRenderer.on('download-done', (e, item) => {
-            const row = document.getElementById('dl-' + item.id);
-            if (row) {
-                row.querySelector('.dl-stat').innerHTML = `<button class="btn-small">Папка</button>`;
-                row.querySelector('button').onclick = () => ipcRenderer.send('open-file-location', item.savePath);
-            }
-        });
-
-        newTabBtn.onclick = () => createTab();
-        document.getElementById('incognitoBtn').onclick = () => createTab('', true);
-        document.getElementById('homeBtn').onclick = goHome;
-        document.getElementById('homeLogoBtn').onclick = goHome;
-
-        document.getElementById('backBtn').onclick = () => {
-            const tab = getActiveTab();
-            if (tab && tab.webview.canGoBack()) tab.webview.goBack();
-        };
-        document.getElementById('forwardBtn').onclick = () => {
-            const tab = getActiveTab();
-            if (tab && tab.webview.canGoForward()) tab.webview.goForward();
-        };
-        document.getElementById('reloadBtn').onclick = () => {
-            const tab = getActiveTab();
-            if (tab && tab.url) tab.webview.reload();
-        };
-
-        document.getElementById('pipBtn').onclick = () => {
-            const tab = getActiveTab();
-            if (tab && tab.url) {
-                tab.webview.executeJavaScript(`
-                    (function() {
-                        const vids = Array.from(document.querySelectorAll('video'));
-                        const v = vids.find(el => !el.paused && el.readyState >= 2) || vids[0];
-                        if (v) {
-                            if (document.pictureInPictureElement) document.exitPictureInPicture();
-                            else v.requestPictureInPicture();
-                        }
-                    })();
-                `).catch(() => {});
-            }
-        };
-
-        document.getElementById('adblockBtn').onclick = () => {
-            adblockOn = !adblockOn;
-            ipcRenderer.send('toggle-adblock', adblockOn);
-            document.getElementById('adblockBtn').style.opacity = adblockOn ? '1' : '0.45';
-        };
-
-        document.getElementById('extensionsBtn').onclick = () => toggleDrawer('extensionsDrawer');
-        document.getElementById('downloadsBtn').onclick = () => toggleDrawer('downloadsDrawer');
-        document.getElementById('historyBtn').onclick = () => toggleDrawer('historyDrawer');
-        document.getElementById('settingsBtn').onclick = () => toggleDrawer('settingsDrawer');
-
-        document.getElementById('clearHistoryBtn').onclick = () => {
-            historyItems = [];
-            localStorage.setItem('feixi_history', '[]');
-            renderHistory();
-        };
-
-        document.getElementById('themeSelect').onchange = (e) => applyTheme(e.target.value);
-        document.getElementById('searchEngineSelect').onchange = (e) => applySearchEngine(e.target.value);
-
-        addressInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') navigateTo(addressInput.value);
-        });
-
-        document.getElementById('homeSearchForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            navigateTo(homeSearchInput.value);
-            homeSearchInput.value = '';
-        });
-
-        document.getElementById('assistantSearchForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            openAssistantWithQuery(assistantSearchInput.value);
-            assistantSearchInput.value = '';
-        });
-
-        document.querySelectorAll('.quick-card').forEach(card => {
-            card.onclick = () => navigateTo(card.dataset.url);
-        });
-
         window.addEventListener('keydown', (e) => {
             if (e.ctrlKey && e.key.toLowerCase() === 't') { e.preventDefault(); createTab(); }
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 't') {
+                e.preventDefault();
+                if (closedTabs.length > 0) createTab(closedTabs.pop());
+            }
             if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); createTab('', true); }
             if (e.ctrlKey && e.key.toLowerCase() === 'w') { e.preventDefault(); if (activeTabId) closeTab(activeTabId); }
             if (e.ctrlKey && e.key.toLowerCase() === 'd') { e.preventDefault(); starBtn.click(); }
             if (e.ctrlKey && e.key.toLowerCase() === 'h') { e.preventDefault(); toggleDrawer('historyDrawer'); }
             if (e.ctrlKey && e.key.toLowerCase() === 'j') { e.preventDefault(); toggleDrawer('downloadsDrawer'); }
+            if (e.ctrlKey && e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFindBar(true); }
+            if (e.key === 'Escape') { toggleFindBar(false); closeDrawers(); extPopupBox.classList.remove('open'); }
             if (e.key === 'F11') { e.preventDefault(); ipcRenderer.send('toggle-fullscreen'); }
         });
 
-        applyTheme(currentTheme);
-        applySearchEngine(currentEngine);
-        renderBookmarks();
-        createTab();
-    </script>
+        (async () => {
+            applyTheme(currentTheme);
+            applySearchEngine(currentEngine);
+            applyZoom(pageZoom);
+            applyBookmarksVisibility(showBookmarks);
+            renderBookmarks();
+
+            const cfg = await ipcRenderer.invoke('get-app-config');
+            document.getElementById('downloadPathInput').value = cfg.downloadPath || '';
+            document.getElementById('askDownloadCheck').checked = Boolean(cfg.askBeforeDownload);
+            installedExtensions = Array.isArray(cfg.extensions) ? cfg.extensions : new Array();
+            renderInstalledExtensions();
+
+            createTab();
+        })();
+</script>
 </body>
 </html>
