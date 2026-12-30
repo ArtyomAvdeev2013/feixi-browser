@@ -1091,9 +1091,7 @@
         function openExtPopup(name, url) {
             closeDrawers();
             if (!url) return alert('У этого расширения нет всплывающего меню (popup).');
-            document.getElementById('extPopupTitle').textContent = name;
-            document.getElementById('extPopupBox').classList.add('open');
-            document.getElementById('extPopupWebview').src = url;
+            ipcRenderer.send('open-ext-popup-win', url);
         }
 
         function closeExtPopup() {
