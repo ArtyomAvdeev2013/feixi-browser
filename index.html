@@ -629,6 +629,15 @@
                 <span>Магазин расширений Feixi</span>
                 <button class="btn-small" onclick="closeDrawers()">✕</button>
             </div>
+                        <div style="background:var(--bg-card); padding:10px; border-radius:8px; display:flex; flex-direction:column; gap:6px;">
+                <div style="font-weight:600; font-size:13px;">🌐 Прокси / VPN туннель</div>
+                <input type="text" id="proxyInput" placeholder="Например: socks5://127.0.0.1:1080 или http://ip:port" style="background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); padding:6px 8px; border-radius:6px; font-size:12px;">
+                <div style="display:flex; gap:6px;">
+                    <button class="btn-primary" id="proxyOnBtn" style="flex:1;">Включить</button>
+                    <button class="btn-small" id="proxyOffBtn">Отключить</button>
+                </div>
+                <div id="proxyStatus" style="font-size:11px; color:var(--text-muted);">Статус: выключен (прямое соединение)</div>
+            </div>
             <button class="btn-primary" id="loadExtBtn">+ Загрузить расширение Chrome (папка)</button>
             <div id="builtInExts" style="display:flex; flex-direction:column; gap:8px;"></div>
             <div id="customExts" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -1088,16 +1097,27 @@
             });
         }
 
-        function openExtPopup(name, url) {
-            closeDrawers();
-            if (!url) return alert('У этого расширения нет всплывающего меню (popup).');
-            ipcRenderer.send('open-ext-popup-win', url);
-        }
+        const savedProxy = localStorage.getItem('feixi_proxy') || '';
+        document.getElementById('proxyInput').value = savedProxy;
 
-        function closeExtPopup() {
-            document.getElementById('extPopupBox').classList.remove('open');
-            document.getElementById('extPopupWebview').src = 'about:blank';
-        }
+        document.getElementById('proxyOnBtn').onclick = async () => {
+            const val = document.getElementById('proxyInput').value.trim();
+            if (!val) return alert('Введите адрес прокси (например: socks5://127.0.0.1:1080)');
+            const res = await ipcRenderer.invoke('set-browser-proxy', val);
+            if (res.ok) {
+                localStorage.setItem('feixi_proxy', val);
+                document.getElementById('proxyStatus').textContent = 'Статус: включён (' + val + ')';
+                document.getElementById('proxyStatus').style.color = '#4ade80';
+            } else {
+                alert('Ошибка прокси: ' + res.error);
+            }
+        };
+
+        document.getElementById('proxyOffBtn').onclick = async () => {
+            await ipcRenderer.invoke('set-browser-proxy', '');
+            document.getElementById('proxyStatus').textContent = 'Статус: выключен (прямое соединение)';
+            document.getElementById('proxyStatus').style.color = 'var(--text-muted)';
+        };
 
         document.getElementById('loadExtBtn').onclick = async () => {
             const res = await ipcRenderer.invoke('load-unpacked-extension');
