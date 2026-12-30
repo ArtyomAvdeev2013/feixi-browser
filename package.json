@@ -1,29 +1,22 @@
 {
   "name": "feixi-browser",
-  "version": "1.2.0",
-  "description": "Feixi Browser 1.2 for Windows",
+  "version": "1.4.0",
+  "description": "Feixi Browser 1.4",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "build": "electron-builder --win portable"
   },
-  "devDependencies": {
-    "electron": "^33.0.0",
-    "electron-builder": "^25.1.8"
-  },
   "build": {
     "appId": "com.feixi.browser",
-    "productName": "Feixi Browser 1.2",
+    "productName": "Feixi Browser 1.4",
     "win": {
-      "icon": "icon.ico",
-      "target": [
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
+      "target": "portable",
+      "icon": "icon.ico"
     }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
   }
 }
