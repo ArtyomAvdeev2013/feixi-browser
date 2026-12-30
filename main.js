@@ -266,17 +266,13 @@ app.whenReady().then(() => {
     if (contents.getType() === 'webview') {
       contents.setUserAgent(CHROME_USER_AGENT);
 
-      // Когда сайт вызывает window.open('', '_blank') (как делает Яндекс),
-      // сначала приходит пустой about:blank, а затем внутри созданного окна срабатывает редирект.
-      // Поэтому разрешаем скрытое окно без рамки, ждём реальный URL и сразу переносим его во вкладку.
-      contents.setWindowOpenHandler((details) => {
-        const targetUrl = details.url;
+      contents.setWindowOpenHandler(({ url }) => {
         const isIncognito = contents.session === incognitoSession;
 
-        if (targetUrl && targetUrl !== 'about:blank' && !targetUrl.startsWith('javascript:')) {
+        if (url && url !== 'about:blank' && !url.startsWith('javascript:')) {
           if (mainWin && !mainWin.isDestroyed()) {
             mainWin.webContents.send('open-new-tab', {
-              url: targetUrl,
+              url: url,
               incognito: isIncognito
             });
           }
@@ -287,8 +283,8 @@ app.whenReady().then(() => {
           action: 'allow',
           overrideBrowserWindowOptions: {
             show: false,
-            width: 1,
-            height: 1,
+            width: 10,
+            height: 10,
             skipTaskbar: true,
             webPreferences: {
               session: contents.session
@@ -298,39 +294,34 @@ app.whenReady().then(() => {
       });
 
       contents.on('did-create-window', (childWin) => {
-        let transferred = false;
         const isIncognito = contents.session === incognitoSession;
+        let handled = false;
 
-        const transferUrl = (url) => {
-          if (transferred) return;
-          if (url && url !== 'about:blank' && !url.startsWith('javascript:')) {
-            transferred = true;
+        const handleRedirect = (targetUrl) => {
+          if (handled) return;
+          if (targetUrl && targetUrl !== 'about:blank' && !targetUrl.startsWith('javascript:')) {
+            handled = true;
             if (mainWin && !mainWin.isDestroyed()) {
               mainWin.webContents.send('open-new-tab', {
-                url: url,
+                url: targetUrl,
                 incognito: isIncognito
               });
             }
             if (!childWin.isDestroyed()) {
-              childWin.destroy();
+              childWin.close();
             }
           }
         };
 
-        childWin.webContents.on('will-navigate', (e, url) => {
-          e.preventDefault();
-          transferUrl(url);
-        });
-
-        childWin.webContents.on('did-navigate', (e, url) => {
-          transferUrl(url);
-        });
+        childWin.webContents.on('will-redirect', (e, url) => handleRedirect(url));
+        childWin.webContents.on('will-navigate', (e, url) => handleRedirect(url));
+        childWin.webContents.on('did-navigate', (e, url) => handleRedirect(url));
 
         setTimeout(() => {
           if (!childWin.isDestroyed()) {
-            childWin.destroy();
+            childWin.close();
           }
-        }, 4000);
+        }, 5000);
       });
     }
   });
