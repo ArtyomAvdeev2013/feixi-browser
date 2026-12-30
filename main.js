@@ -5,6 +5,7 @@ let mainWin = null;
 let adblockEnabled = true;
 
 const CHROME_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+const SEC_CH_UA = '"Chromium";v="130", "Google Chrome";v="130", "Not?A_Brand";v="99"';
 
 const adBlockPatterns = [
   '*://*.doubleclick.net/*',
@@ -30,6 +31,16 @@ const adBlockPatterns = [
 
 function setupSessionHooks(ses) {
   ses.setUserAgent(CHROME_USER_AGENT);
+
+  // Полная маскировка заголовков Client Hints под обычный Google Chrome
+  ses.webRequest.onBeforeSendHeaders((details, callback) => {
+    const headers = Object.assign({}, details.requestHeaders);
+    headers['User-Agent'] = CHROME_USER_AGENT;
+    headers['Sec-CH-UA'] = SEC_CH_UA;
+    headers['Sec-CH-UA-Mobile'] = '?0';
+    headers['Sec-CH-UA-Platform'] = '"Windows"';
+    callback({ cancel: false, requestHeaders: headers });
+  });
 
   ses.webRequest.onBeforeRequest({ urls: adBlockPatterns }, (details, callback) => {
     if (adblockEnabled) {
