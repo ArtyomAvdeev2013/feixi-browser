@@ -1,5 +1,6 @@
 const { app, BrowserWindow, session, ipcMain, shell, Menu, clipboard, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
 
 let mainWin = null;
 let adblockEnabled = true;
@@ -354,9 +355,21 @@ app.whenReady().then(() => {
       properties: ['openDirectory']
     });
     if (res.canceled || !res.filePaths.length) return { ok: false };
+    const extDir = res.filePaths[0];
     try {
-      const ext = await session.defaultSession.loadExtension(res.filePaths[0], { allowFileAccess: true });
-      return { ok: true, id: ext.id, name: ext.name, version: ext.version, path: res.filePaths[0] };
+      const ext = await session.defaultSession.loadExtension(extDir, { allowFileAccess: true });
+      let popupUrl = '';
+      const manifestPath = path.join(extDir, 'manifest.json');
+      if (fs.existsSync(manifestPath)) {
+        const mf = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+        const relPopup = (mf.action && mf.action.default_popup) ||
+                         (mf.browser_action && mf.browser_action.default_popup) ||
+                         (mf.page_action && mf.page_action.default_popup) || '';
+        if (relPopup) {
+          popupUrl = 'chrome-extension://' + ext.id + '/' + relPopup.replace(/^\/+/, '');
+        }
+      }
+      return { ok: true, id: ext.id, name: ext.name, version: ext.version, popupUrl: popupUrl };
     } catch (err) {
       return { ok: false, error: err.message };
     }
