@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Feixi Browser 1.1</title>
+    <title>Feixi Browser 1.2</title>
     <style>
         :root {
             --bg-top: #0a0a0a;
@@ -19,6 +19,8 @@
             --accent: #ffffff;
             --accent-text: #121212;
             --badge-bg: #2e7d32;
+            --incognito-bg: #2d1b4e;
+            --incognito-border: #7c3aed;
         }
 
         [data-theme="light"] {
@@ -80,9 +82,7 @@
             overflow-x: auto;
         }
 
-        .tab-bar::-webkit-scrollbar {
-            height: 3px;
-        }
+        .tab-bar::-webkit-scrollbar { height: 3px; }
 
         .tab {
             display: flex;
@@ -90,14 +90,15 @@
             justify-content: space-between;
             background-color: var(--bg-tab);
             color: var(--text-muted);
-            padding: 7px 12px;
+            padding: 7px 11px;
             border-radius: 8px 8px 0 0;
-            min-width: 135px;
-            max-width: 215px;
+            min-width: 145px;
+            max-width: 220px;
             cursor: pointer;
             font-size: 13px;
             user-select: none;
             transition: background 0.15s;
+            gap: 7px;
         }
 
         .tab.active {
@@ -106,11 +107,25 @@
             font-weight: 600;
         }
 
+        .tab.incognito {
+            background-color: var(--incognito-bg);
+            color: #e9d5ff;
+            border-top: 2px solid var(--incognito-border);
+        }
+
+        .tab-favicon {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            flex-shrink: 0;
+            object-fit: contain;
+        }
+
         .tab-title {
+            flex: 1;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            margin-right: 8px;
         }
 
         .tab-close {
@@ -121,20 +136,21 @@
             align-items: center;
             justify-content: center;
             font-size: 13px;
-            color: var(--text-muted);
+            color: inherit;
+            opacity: 0.7;
             flex-shrink: 0;
         }
 
         .tab-close:hover {
             background-color: rgba(128, 128, 128, 0.3);
-            color: var(--text-main);
+            opacity: 1;
         }
 
         .new-tab-btn {
             background: none;
             border: none;
             color: var(--text-muted);
-            font-size: 20px;
+            font-size: 19px;
             width: 28px;
             height: 28px;
             border-radius: 6px;
@@ -180,21 +196,10 @@
             align-items: center;
             justify-content: center;
             font-size: 15px;
-            position: relative;
         }
 
-        .nav-btn:hover:not(:disabled) {
-            background-color: var(--bg-tab);
-        }
-
-        .nav-btn:disabled {
-            opacity: 0.35;
-            cursor: default;
-        }
-
-        .nav-btn.active-toggle {
-            background-color: var(--bg-tab);
-        }
+        .nav-btn:hover:not(:disabled) { background-color: var(--bg-tab); }
+        .nav-btn:disabled { opacity: 0.35; cursor: default; }
 
         .ad-badge {
             font-size: 10px;
@@ -218,8 +223,21 @@
             gap: 8px;
         }
 
-        .address-bar:focus-within {
-            border-color: var(--accent);
+        .address-bar.incognito-bar {
+            border-color: var(--incognito-border);
+            background-color: #1a102b;
+        }
+
+        .address-bar:focus-within { border-color: var(--accent); }
+
+        .incognito-tag {
+            background-color: var(--incognito-border);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+            white-space: nowrap;
         }
 
         .address-input {
@@ -241,11 +259,9 @@
             line-height: 1;
         }
 
-        .star-btn.bookmarked {
-            color: #facc15;
-        }
+        .star-btn.bookmarked { color: #facc15; }
 
-        /* Панель сохранённых закладок */
+        /* Панель закладок */
         .bookmarks-bar {
             display: flex;
             align-items: center;
@@ -257,9 +273,7 @@
             min-height: 30px;
         }
 
-        .bookmarks-bar::-webkit-scrollbar {
-            height: 2px;
-        }
+        .bookmarks-bar::-webkit-scrollbar { height: 2px; }
 
         .bm-chip {
             display: flex;
@@ -280,15 +294,19 @@
             background-color: var(--bg-card-hover);
         }
 
+        .bm-chip img {
+            width: 14px;
+            height: 14px;
+            border-radius: 2px;
+        }
+
         .bm-del {
             color: var(--text-muted);
             font-size: 12px;
             margin-left: 2px;
         }
 
-        .bm-del:hover {
-            color: #ef4444;
-        }
+        .bm-del:hover { color: #ef4444; }
 
         /* Рабочая область */
         .viewport {
@@ -305,9 +323,7 @@
             display: none;
         }
 
-        webview.active {
-            display: flex;
-        }
+        webview.active { display: flex; }
 
         /* Стартовая страница */
         .home-screen {
@@ -322,12 +338,14 @@
             overflow-y: auto;
         }
 
-        .home-screen.active {
-            display: flex;
+        .home-screen.active { display: flex; }
+
+        .home-screen.incognito-home {
+            background: radial-gradient(circle at top, #1f1235 0%, #121212 70%);
         }
 
         .logo-container {
-            margin-bottom: 28px;
+            margin-bottom: 24px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -339,6 +357,18 @@
             color: var(--text-muted);
             letter-spacing: 1px;
             text-transform: uppercase;
+        }
+
+        .incognito-banner {
+            background-color: rgba(124, 58, 237, 0.15);
+            border: 1px solid var(--incognito-border);
+            color: #e9d5ff;
+            padding: 10px 18px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin-bottom: 22px;
+            max-width: 600px;
+            text-align: center;
         }
 
         .home-search-box {
@@ -384,11 +414,6 @@
             padding: 9px 20px;
             font-weight: 600;
             cursor: pointer;
-            transition: opacity 0.2s;
-        }
-
-        .home-search-btn:hover {
-            opacity: 0.85;
         }
 
         .bookmarks-grid {
@@ -414,23 +439,16 @@
             transform: translateY(-2px);
         }
 
-        .bookmark-icon {
-            font-size: 24px;
-            margin-bottom: 6px;
-        }
+        .bookmark-icon { font-size: 24px; margin-bottom: 6px; }
+        .bookmark-name { font-size: 13px; color: var(--text-main); }
 
-        .bookmark-name {
-            font-size: 13px;
-            color: var(--text-main);
-        }
-
-        /* Боковая выдвижная панель (История / Загрузки / Настройки) */
+        /* Боковая панель */
         .side-drawer {
             position: absolute;
             top: 0;
             right: 0;
             bottom: 0;
-            width: 340px;
+            width: 360px;
             background-color: var(--bg-panel);
             border-left: 1px solid var(--border);
             z-index: 50;
@@ -439,9 +457,7 @@
             box-shadow: -8px 0 24px rgba(0,0,0,0.35);
         }
 
-        .side-drawer.open {
-            display: flex;
-        }
+        .side-drawer.open { display: flex; }
 
         .drawer-header {
             display: flex;
@@ -479,38 +495,39 @@
             cursor: pointer;
         }
 
-        .list-item:hover {
-            background-color: var(--bg-card-hover);
-        }
+        .list-item:hover { background-color: var(--bg-card-hover); }
 
         .list-item-title {
             font-weight: 600;
             margin-bottom: 3px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
         }
 
         .list-item-sub {
             color: var(--text-muted);
-            font-size: 11px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            font-size: 12px;
+            line-height: 1.4;
         }
 
         .action-btn {
             background-color: var(--bg-tab);
             color: var(--text-main);
             border: 1px solid var(--border);
-            padding: 7px 12px;
+            padding: 8px 12px;
             border-radius: 8px;
             font-size: 12px;
             cursor: pointer;
+            font-weight: 600;
         }
 
-        .action-btn:hover {
-            background-color: var(--bg-card-hover);
+        .action-btn:hover { background-color: var(--bg-card-hover); }
+
+        .action-btn.primary {
+            background-color: var(--accent);
+            color: var(--accent-text);
         }
 
         .setting-row {
@@ -535,7 +552,22 @@
             height: 100%;
             background-color: #3b82f6;
             width: 0%;
-            transition: width 0.2s;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 9px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            z-index: 200;
+            display: none;
         }
     </style>
 </head>
@@ -544,6 +576,7 @@
     <!-- Панель вкладок -->
     <div class="tab-bar" id="tabBar">
         <button class="new-tab-btn" id="newTabBtn" title="Новая вкладка (Ctrl+T)">+</button>
+        <button class="new-tab-btn" id="newIncognitoBtn" title="Новая вкладка Инкогнито (Ctrl+Shift+N)">🕵️</button>
     </div>
 
     <!-- Панель навигации -->
@@ -556,23 +589,26 @@
             </svg>
         </div>
 
-        <button class="nav-btn" id="backBtn" title="Назад (Alt+←)">&#8592;</button>
-        <button class="nav-btn" id="forwardBtn" title="Вперёд (Alt+→)">&#8594;</button>
-        <button class="nav-btn" id="reloadBtn" title="Обновить (F5 / Ctrl+R)">&#8635;</button>
+        <button class="nav-btn" id="backBtn" title="Назад">&#8592;</button>
+        <button class="nav-btn" id="forwardBtn" title="Вперёд">&#8594;</button>
+        <button class="nav-btn" id="reloadBtn" title="Обновить (F5)">&#8635;</button>
         <button class="nav-btn" id="homeBtn" title="Домой">&#8962;</button>
 
-        <div class="address-bar">
+        <div class="address-bar" id="addressBar">
+            <span class="incognito-tag" id="incognitoBadge" style="display:none;">🕵️ Инкогнито</span>
             <input type="text" class="address-input" id="addressInput" placeholder="Поиск или ввод адреса сайта...">
             <button class="star-btn" id="bookmarkStarBtn" title="Добавить в закладки (Ctrl+D)">&#9734;</button>
         </div>
 
-        <button class="nav-btn" id="adblockBtn" title="Блокировщик рекламы и трекеров">🛡️<span class="ad-badge" id="adCountBadge">0</span></button>
+        <button class="nav-btn" id="pipBtn" title="Картинка в картинке (PiP для видео)">📺</button>
+        <button class="nav-btn" id="extensionsBtn" title="Магазин расширений Feixi">🧩</button>
+        <button class="nav-btn" id="adblockBtn" title="Блокировщик рекламы">🛡️<span class="ad-badge" id="adCountBadge">0</span></button>
         <button class="nav-btn" id="downloadsBtn" title="Загрузки (Ctrl+J)">⬇️</button>
         <button class="nav-btn" id="historyBtn" title="История (Ctrl+H)">🕒</button>
         <button class="nav-btn" id="settingsBtn" title="Настройки и темы">⚙️</button>
     </div>
 
-    <!-- Панель сохранённых закладок -->
+    <!-- Панель закладок -->
     <div class="bookmarks-bar" id="bookmarksBar"></div>
 
     <!-- Рабочая область -->
@@ -587,11 +623,15 @@
                     <text x="108" y="72" fill="currentColor" font-family="'Arial Rounded MT Bold', 'Segoe UI', Arial, sans-serif" font-weight="900" font-size="68" letter-spacing="-1">feixi</text>
                     <text x="112" y="96" fill="currentColor" font-family="'Segoe UI', Arial, sans-serif" font-weight="800" font-size="18" letter-spacing="3">БРАУЗЕР</text>
                 </svg>
-                <div class="version-pill">Feixi Browser 1.1</div>
+                <div class="version-pill">Feixi Browser 1.2</div>
+            </div>
+
+            <div class="incognito-banner" id="incognitoBanner" style="display:none;">
+                🕵️ <b>Вы в режиме Инкогнито.</b> История просмотров не записывается, а все cookies и данные этой вкладки автоматически удалятся после её закрытия.
             </div>
 
             <form class="home-search-box" id="homeSearchForm">
-                <select class="engine-select" id="homeEngineSelect" title="Выбор поисковой системы">
+                <select class="engine-select" id="homeEngineSelect">
                     <option value="yandex">Яндекс</option>
                     <option value="rusite">РуСайт</option>
                     <option value="google">Google</option>
@@ -621,7 +661,7 @@
             </div>
         </div>
 
-        <!-- Боковая панель -->
+        <!-- Боковая выдвижная панель -->
         <div class="side-drawer" id="sideDrawer">
             <div class="drawer-header">
                 <span id="drawerTitle">Панель</span>
@@ -631,10 +671,11 @@
         </div>
     </div>
 
+    <div class="toast" id="toastMsg"></div>
+
     <script>
         const { ipcRenderer } = require('electron');
 
-        // Состояние браузера с сохранением в localStorage
         const defaultBookmarks = [
             { title: 'Feixi', url: 'https://feixi1.wixsite.com/feixi' },
             { title: 'Feixi Видео', url: 'https://feixi1.wixsite.com/fevideo' },
@@ -642,6 +683,36 @@
             { title: 'Feixi Игры', url: 'https://feixi1.wixsite.com/feixi-games' }
         ];
 
+        // Встроенный каталог расширений Feixi Store
+        const storeCatalog = [
+            {
+                id: 'night-reader',
+                name: 'Ночной режим для всех сайтов',
+                desc: 'Мягко затемняет светлые страницы для комфортного чтения ночью.',
+                css: 'html { filter: invert(0.9) hue-rotate(180deg) !important; background: #111 !important; } img, video, iframe { filter: invert(1) hue-rotate(180deg) !important; }'
+            },
+            {
+                id: 'font-boost',
+                name: 'Крупный шрифт +15%',
+                desc: 'Увеличивает текст на страницах для удобного чтения.',
+                css: 'body { zoom: 1.15 !important; }'
+            },
+            {
+                id: 'hide-yt-shorts',
+                name: 'Скрыть Shorts и отвлекающие блоки',
+                desc: 'Убирает вертикальные ролики Shorts и лишние рекомендации.',
+                css: 'ytd-rich-section-renderer, ytd-reel-shelf-renderer, [is-shorts] { display: none !important; }'
+            },
+            {
+                id: 'retro-border',
+                name: 'Подсветка активных полей',
+                desc: 'Выделяет текстовые поля и кнопки яркой рамкой при наведении.',
+                css: 'input:focus, textarea:focus { outline: 2px solid #3b82f6 !important; }'
+            }
+        ];
+
+        let installedStoreExts = JSON.parse(localStorage.getItem('feixi_store_exts') || '[]');
+        let unpackedExts = [];
         let savedBookmarks = JSON.parse(localStorage.getItem('feixi_bookmarks') || 'null') || defaultBookmarks;
         let browseHistory = JSON.parse(localStorage.getItem('feixi_history') || '[]');
         let downloadsList = [];
@@ -667,8 +738,12 @@
 
         const tabBar = document.getElementById('tabBar');
         const newTabBtn = document.getElementById('newTabBtn');
+        const newIncognitoBtn = document.getElementById('newIncognitoBtn');
         const viewport = document.getElementById('viewport');
         const homeScreen = document.getElementById('homeScreen');
+        const addressBar = document.getElementById('addressBar');
+        const incognitoBadge = document.getElementById('incognitoBadge');
+        const incognitoBanner = document.getElementById('incognitoBanner');
         const addressInput = document.getElementById('addressInput');
         const bookmarkStarBtn = document.getElementById('bookmarkStarBtn');
         const bookmarksBar = document.getElementById('bookmarksBar');
@@ -678,14 +753,39 @@
         const sideDrawer = document.getElementById('sideDrawer');
         const drawerTitle = document.getElementById('drawerTitle');
         const drawerBody = document.getElementById('drawerBody');
+        const toastMsg = document.getElementById('toastMsg');
 
-        // Применение настроек при запуске
+        function showToast(text) {
+            toastMsg.textContent = text;
+            toastMsg.style.display = 'block';
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => { toastMsg.style.display = 'none'; }, 2600);
+        }
+
+        function getFaviconUrl(pageUrl) {
+            try {
+                const host = new URL(pageUrl).hostname;
+                return 'https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(host);
+            } catch {
+                return '';
+            }
+        }
+
         function applySettings() {
             document.documentElement.setAttribute('data-theme', settings.theme);
             homeEngineSelect.value = settings.searchEngine;
             ipcRenderer.send('toggle-adblock', settings.adblock);
             document.getElementById('adCountBadge').style.opacity = settings.adblock ? '1' : '0.4';
             localStorage.setItem('feixi_settings', JSON.stringify(settings));
+        }
+
+        function applyExtensionsToWebview(webview) {
+            installedStoreExts.forEach(extId => {
+                const ext = storeCatalog.find(c => c.id === extId);
+                if (ext && ext.css) {
+                    webview.insertCSS(ext.css).catch(() => {});
+                }
+            });
         }
 
         // Закладки
@@ -703,13 +803,20 @@
                 chip.title = bm.url;
                 chip.onclick = () => navigateTo(bm.url);
 
+                const favUrl = getFaviconUrl(bm.url);
+                if (favUrl) {
+                    const img = document.createElement('img');
+                    img.src = favUrl;
+                    img.onerror = () => { img.style.display = 'none'; };
+                    chip.appendChild(img);
+                }
+
                 const label = document.createElement('span');
                 label.textContent = bm.title;
 
                 const del = document.createElement('span');
                 del.className = 'bm-del';
                 del.innerHTML = '&times;';
-                del.title = 'Удалить закладку';
                 del.onclick = (e) => {
                     e.stopPropagation();
                     savedBookmarks.splice(index, 1);
@@ -730,10 +837,7 @@
             if (existingIndex !== -1) {
                 savedBookmarks.splice(existingIndex, 1);
             } else {
-                savedBookmarks.push({
-                    title: tab.title || tab.url,
-                    url: tab.url
-                });
+                savedBookmarks.push({ title: tab.title || tab.url, url: tab.url });
             }
             saveBookmarks();
         }
@@ -750,9 +854,9 @@
             bookmarkStarBtn.innerHTML = isBm ? '&#9733;' : '&#9734;';
         }
 
-        // История
-        function addHistoryRecord(title, url) {
-            if (!url || url === 'about:blank') return;
+        // История (не записывается для Инкогнито)
+        function addHistoryRecord(title, url, isIncognito) {
+            if (isIncognito || !url || url === 'about:blank') return;
             const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
             browseHistory.unshift({ title: title || url, url, time });
             if (browseHistory.length > 150) browseHistory.pop();
@@ -761,19 +865,24 @@
         }
 
         // Вкладки
-        function createTab(url = '') {
+        function createTab(url = '', incognito = false) {
             tabCounter++;
             const id = 'tab-' + tabCounter;
 
             const webview = document.createElement('webview');
             webview.id = 'frame-' + id;
             webview.setAttribute('allowpopups', '');
+            if (incognito) {
+                webview.setAttribute('partition', 'feixi-incognito');
+            }
             viewport.appendChild(webview);
 
             const tabObj = {
                 id: id,
-                title: 'Новая вкладка',
+                title: incognito ? 'Инкогнито' : 'Новая вкладка',
                 url: url,
+                favicon: '',
+                incognito: incognito,
                 webview: webview
             };
 
@@ -784,15 +893,28 @@
                 }
             });
 
+            webview.addEventListener('page-favicon-updated', (e) => {
+                if (e.favicons && e.favicons.length > 0) {
+                    tabObj.favicon = e.favicons[0];
+                    renderTabs();
+                }
+            });
+
+            webview.addEventListener('dom-ready', () => {
+                applyExtensionsToWebview(webview);
+            });
+
             webview.addEventListener('did-navigate', (e) => {
                 if (e.url && e.url !== 'about:blank') {
                     tabObj.url = e.url;
-                    addHistoryRecord(tabObj.title, e.url);
+                    if (!tabObj.favicon) tabObj.favicon = getFaviconUrl(e.url);
+                    addHistoryRecord(tabObj.title, e.url, tabObj.incognito);
                     if (activeTabId === tabObj.id) {
                         addressInput.value = e.url;
                         updateNavButtons();
                         updateStarState();
                     }
+                    renderTabs();
                 }
             });
 
@@ -806,16 +928,14 @@
             });
 
             webview.addEventListener('new-window', (e) => {
-                createTab(e.url);
+                createTab(e.url, tabObj.incognito);
             });
 
             tabs.push(tabObj);
             renderTabs();
             switchTab(id);
 
-            if (url) {
-                navigateTo(url);
-            }
+            if (url) navigateTo(url);
         }
 
         function renderTabs() {
@@ -823,8 +943,20 @@
 
             tabs.forEach(tab => {
                 const tabEl = document.createElement('div');
-                tabEl.className = 'tab' + (tab.id === activeTabId ? ' active' : '');
+                tabEl.className = 'tab' + (tab.id === activeTabId ? ' active' : '') + (tab.incognito ? ' incognito' : '');
                 tabEl.onclick = () => switchTab(tab.id);
+
+                if (tab.incognito) {
+                    const incIcon = document.createElement('span');
+                    incIcon.textContent = '🕵️';
+                    tabEl.appendChild(incIcon);
+                } else if (tab.favicon) {
+                    const fav = document.createElement('img');
+                    fav.className = 'tab-favicon';
+                    fav.src = tab.favicon;
+                    fav.onerror = () => { fav.style.display = 'none'; };
+                    tabEl.appendChild(fav);
+                }
 
                 const titleSpan = document.createElement('span');
                 titleSpan.className = 'tab-title';
@@ -850,6 +982,12 @@
 
             tabs.forEach(t => t.webview.classList.remove('active'));
 
+            const isInc = currentTab && currentTab.incognito;
+            addressBar.classList.toggle('incognito-bar', Boolean(isInc));
+            incognitoBadge.style.display = isInc ? 'inline-block' : 'none';
+            homeScreen.classList.toggle('incognito-home', Boolean(isInc));
+            incognitoBanner.style.display = isInc ? 'block' : 'none';
+
             if (!currentTab || !currentTab.url) {
                 homeScreen.classList.add('active');
                 addressInput.value = '';
@@ -868,8 +1006,15 @@
             const index = tabs.findIndex(t => t.id === id);
             if (index === -1) return;
 
+            const wasIncognito = tabs[index].incognito;
             tabs[index].webview.remove();
             tabs.splice(index, 1);
+
+            // Если закрыли последнюю вкладку Инкогнито — стираем все временные данные
+            if (wasIncognito && !tabs.some(t => t.incognito)) {
+                ipcRenderer.send('clear-incognito-data');
+                showToast('Данные сеанса Инкогнито очищены');
+            }
 
             if (tabs.length === 0) {
                 createTab();
@@ -900,9 +1045,7 @@
             let searchQuery = '';
 
             if (isUrl) {
-                if (!/^https?:\/\//i.test(targetUrl)) {
-                    targetUrl = 'https://' + targetUrl;
-                }
+                if (!/^https?:\/\//i.test(targetUrl)) targetUrl = 'https://' + targetUrl;
             } else {
                 isSearch = true;
                 searchQuery = targetUrl;
@@ -911,6 +1054,8 @@
             }
 
             tab.url = targetUrl;
+            tab.favicon = getFaviconUrl(targetUrl);
+
             if (isSearch) {
                 const engineName = (searchEngines[settings.searchEngine] || searchEngines.yandex).name;
                 tab.title = searchQuery + ' — ' + engineName;
@@ -936,7 +1081,8 @@
             const tab = getActiveTab();
             if (!tab) return;
             tab.url = '';
-            tab.title = 'Новая вкладка';
+            tab.favicon = '';
+            tab.title = tab.incognito ? 'Инкогнито' : 'Новая вкладка';
             tab.webview.src = 'about:blank';
             tab.webview.classList.remove('active');
             homeScreen.classList.add('active');
@@ -961,7 +1107,33 @@
             }
         }
 
-        // Боковые панели (История, Загрузки, Настройки)
+        // Картинка в картинке (PiP)
+        function triggerPictureInPicture() {
+            const tab = getActiveTab();
+            if (!tab || !tab.url) {
+                showToast('Откройте страницу с видео для режима «Картинка в картинке»');
+                return;
+            }
+            tab.webview.executeJavaScript(`
+                (async function() {
+                    const videos = Array.from(document.querySelectorAll('video'));
+                    const v = videos.find(el => !el.paused && el.readyState >= 2) || videos[0];
+                    if (!v) return 'no-video';
+                    if (document.pictureInPictureElement) {
+                        await document.exitPictureInPicture();
+                        return 'exited';
+                    } else {
+                        await v.requestPictureInPicture();
+                        return 'entered';
+                    }
+                })();
+            `).then(res => {
+                if (res === 'no-video') showToast('Видео на этой странице не найдено');
+                if (res === 'entered') showToast('Включён режим «Картинка в картинке»');
+            }).catch(() => showToast('Сайт запретил PiP для этого плеера'));
+        }
+
+        // Боковые панели
         function openDrawer(type) {
             if (currentDrawer === type && sideDrawer.classList.contains('open')) {
                 closeDrawer();
@@ -970,6 +1142,7 @@
             currentDrawer = type;
             sideDrawer.classList.add('open');
 
+            if (type === 'extensions') renderExtensionsDrawer();
             if (type === 'history') renderHistoryDrawer();
             if (type === 'downloads') renderDownloadsDrawer();
             if (type === 'settings') renderSettingsDrawer();
@@ -978,6 +1151,84 @@
         function closeDrawer() {
             sideDrawer.classList.remove('open');
             currentDrawer = null;
+        }
+
+        function renderExtensionsDrawer() {
+            drawerTitle.textContent = 'Магазин расширений Feixi';
+            drawerBody.innerHTML = '';
+
+            const loadCrxBtn = document.createElement('button');
+            loadCrxBtn.className = 'action-btn primary';
+            loadCrxBtn.textContent = '+ Загрузить распакованное расширение Chrome';
+            loadCrxBtn.onclick = async () => {
+                const res = await ipcRenderer.invoke('load-unpacked-extension');
+                if (res.ok) {
+                    unpackedExts.push(res);
+                    showToast('Установлено: ' + res.name);
+                    renderExtensionsDrawer();
+                } else if (res.error) {
+                    showToast('Ошибка: ' + res.error);
+                }
+            };
+            drawerBody.appendChild(loadCrxBtn);
+
+            if (unpackedExts.length > 0) {
+                const subH = document.createElement('div');
+                subH.style.cssText = 'font-size:12px; color:var(--text-muted); margin-top:6px;';
+                subH.textContent = 'Сторонние расширения Chrome:';
+                drawerBody.appendChild(subH);
+
+                unpackedExts.forEach((ext, i) => {
+                    const card = document.createElement('div');
+                    card.className = 'list-item';
+                    card.innerHTML = `
+                        <div class="list-item-title">
+                            <span>🧩 ${ext.name} (${ext.version})</span>
+                            <button class="action-btn" style="padding:3px 8px;">Удалить</button>
+                        </div>
+                    `;
+                    card.querySelector('button').onclick = async () => {
+                        await ipcRenderer.invoke('remove-unpacked-extension', ext.id);
+                        unpackedExts.splice(i, 1);
+                        renderExtensionsDrawer();
+                    };
+                    drawerBody.appendChild(card);
+                });
+            }
+
+            const catTitle = document.createElement('div');
+            catTitle.style.cssText = 'font-size:12px; color:var(--text-muted); margin-top:8px;';
+            catTitle.textContent = 'Каталог расширений Feixi Store:';
+            drawerBody.appendChild(catTitle);
+
+            storeCatalog.forEach(item => {
+                const isInstalled = installedStoreExts.includes(item.id);
+                const card = document.createElement('div');
+                card.className = 'list-item';
+                card.innerHTML = `
+                    <div class="list-item-title">
+                        <span>${item.name}</span>
+                        <button class="action-btn ${isInstalled ? '' : 'primary'}" style="padding:4px 10px;">
+                            ${isInstalled ? 'Отключить' : 'Установить'}
+                        </button>
+                    </div>
+                    <div class="list-item-sub">${item.desc}</div>
+                `;
+                card.querySelector('button').onclick = () => {
+                    if (isInstalled) {
+                        installedStoreExts = installedStoreExts.filter(id => id !== item.id);
+                        showToast('Расширение отключено (обновите вкладку)');
+                    } else {
+                        installedStoreExts.push(item.id);
+                        const tab = getActiveTab();
+                        if (tab && tab.url) applyExtensionsToWebview(tab.webview);
+                        showToast('Установлено: ' + item.name);
+                    }
+                    localStorage.setItem('feixi_store_exts', JSON.stringify(installedStoreExts));
+                    renderExtensionsDrawer();
+                };
+                drawerBody.appendChild(card);
+            });
         }
 
         function renderHistoryDrawer() {
@@ -1002,10 +1253,7 @@
             browseHistory.forEach(item => {
                 const div = document.createElement('div');
                 div.className = 'list-item';
-                div.onclick = () => {
-                    navigateTo(item.url);
-                    closeDrawer();
-                };
+                div.onclick = () => { navigateTo(item.url); closeDrawer(); };
                 div.innerHTML = `<div class="list-item-title">${item.title}</div><div class="list-item-sub">${item.time} • ${item.url}</div>`;
                 drawerBody.appendChild(div);
             });
@@ -1038,7 +1286,7 @@
                 div.onclick = () => ipcRenderer.send('open-file-location', dl.savePath);
                 div.innerHTML = `
                     <div class="list-item-title">${dl.filename}</div>
-                    <div class="list-item-sub">${statusText} (нажмите, чтобы показать в папке)</div>
+                    <div class="list-item-sub">${statusText}</div>
                     <div class="progress-bar"><div class="progress-fill" style="width:${percent}%"></div></div>
                 `;
                 drawerBody.appendChild(div);
@@ -1046,7 +1294,7 @@
         }
 
         function renderSettingsDrawer() {
-            drawerTitle.textContent = 'Настройки Feixi 1.1';
+            drawerTitle.textContent = 'Настройки Feixi 1.2';
             drawerBody.innerHTML = `
                 <div class="setting-row">
                     <span>Тема оформления</span>
@@ -1069,9 +1317,10 @@
                     <span>Блокировщик рекламы (${blockedAdsCount})</span>
                     <input type="checkbox" id="settingsAdblockCheck" ${settings.adblock ? 'checked' : ''} style="width:18px; height:18px; cursor:pointer;">
                 </div>
-                <div style="margin-top: 12px; font-size: 12px; color: var(--text-muted); line-height: 1.5;">
+                <div style="margin-top: 12px; font-size: 12px; color: var(--text-muted); line-height: 1.6;">
                     <b>Горячие клавиши:</b><br>
                     Ctrl + T — Новая вкладка<br>
+                    Ctrl + Shift + N — Вкладка Инкогнито<br>
                     Ctrl + W — Закрыть вкладку<br>
                     Ctrl + D — Добавить в закладки<br>
                     Ctrl + H — История<br>
@@ -1081,26 +1330,24 @@
                 </div>
             `;
 
-            document.getElementById('themeSelect').onchange = (e) => {
-                settings.theme = e.target.value;
-                applySettings();
-            };
-
-            document.getElementById('settingsEngineSelect').onchange = (e) => {
-                settings.searchEngine = e.target.value;
-                applySettings();
-            };
-
-            document.getElementById('settingsAdblockCheck').onchange = (e) => {
-                settings.adblock = e.target.checked;
-                applySettings();
-            };
+            document.getElementById('themeSelect').onchange = (e) => { settings.theme = e.target.value; applySettings(); };
+            document.getElementById('settingsEngineSelect').onchange = (e) => { settings.searchEngine = e.target.value; applySettings(); };
+            document.getElementById('settingsAdblockCheck').onchange = (e) => { settings.adblock = e.target.checked; applySettings(); };
         }
 
-        // IPC события от Electron (реклама и загрузки)
+        // События от main.js
         ipcRenderer.on('ad-blocked', () => {
             blockedAdsCount++;
             document.getElementById('adCountBadge').textContent = blockedAdsCount;
+        });
+
+        ipcRenderer.on('open-new-tab', (event, data) => {
+            createTab(data.url, Boolean(data.incognito));
+        });
+
+        ipcRenderer.on('open-search-query', (event, query) => {
+            createTab();
+            navigateTo(query);
         });
 
         ipcRenderer.on('download-started', (event, data) => {
@@ -1128,18 +1375,16 @@
             }
         });
 
-        // События кнопок интерфейса
-        newTabBtn.onclick = () => createTab();
+        // События кнопок
+        newTabBtn.onclick = () => createTab('', false);
+        newIncognitoBtn.onclick = () => createTab('', true);
         bookmarkStarBtn.onclick = toggleCurrentBookmark;
 
         addressInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') navigateTo(addressInput.value);
         });
 
-        homeEngineSelect.onchange = (e) => {
-            settings.searchEngine = e.target.value;
-            applySettings();
-        };
+        homeEngineSelect.onchange = (e) => { settings.searchEngine = e.target.value; applySettings(); };
 
         homeSearchForm.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -1164,26 +1409,25 @@
 
         document.getElementById('homeBtn').onclick = goHome;
         document.getElementById('homeLogoBtn').onclick = goHome;
-
-        document.getElementById('adblockBtn').onclick = () => {
-            settings.adblock = !settings.adblock;
-            applySettings();
-        };
-
+        document.getElementById('pipBtn').onclick = triggerPictureInPicture;
+        document.getElementById('extensionsBtn').onclick = () => openDrawer('extensions');
+        document.getElementById('adblockBtn').onclick = () => { settings.adblock = !settings.adblock; applySettings(); };
         document.getElementById('downloadsBtn').onclick = () => openDrawer('downloads');
         document.getElementById('historyBtn').onclick = () => openDrawer('history');
         document.getElementById('settingsBtn').onclick = () => openDrawer('settings');
         document.getElementById('drawerCloseBtn').onclick = closeDrawer;
 
-        document.querySelectorAll('.bookmark-card').forEach(card => {
-            card.onclick = () => navigateTo(card.dataset.url);
+        document.querySelectorAll('.bookmark-card').forEach(c => {
+            c.onclick = () => navigateTo(c.dataset.url);
         });
 
-        // Горячие клавиши
         window.addEventListener('keydown', (e) => {
-            if (e.ctrlKey && e.key.toLowerCase() === 't') {
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'n') {
                 e.preventDefault();
-                createTab();
+                createTab('', true);
+            } else if (e.ctrlKey && e.key.toLowerCase() === 't') {
+                e.preventDefault();
+                createTab('', false);
             } else if (e.ctrlKey && e.key.toLowerCase() === 'w') {
                 e.preventDefault();
                 if (activeTabId) closeTab(activeTabId);
@@ -1208,7 +1452,6 @@
             }
         });
 
-        // Инициализация
         applySettings();
         renderBookmarksBar();
         createTab();

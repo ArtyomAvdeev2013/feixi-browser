@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, session, ipcMain, shell, Menu, clipboard, dialog } = require('electron');
 const path = require('path');
 
 let mainWin = null;
@@ -26,29 +26,8 @@ const adBlockPatterns = [
   '*://mc.yandex.ru/watch/*'
 ];
 
-function createWindow() {
-  mainWin = new BrowserWindow({
-    width: 1320,
-    height: 840,
-    minWidth: 850,
-    minHeight: 600,
-    title: 'Feixi Browser 1.1',
-    icon: path.join(__dirname, 'icon.ico'),
-    backgroundColor: '#121212',
-    autoHideMenuBar: true,
-    webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false,
-      webviewTag: true
-    }
-  });
-
-  mainWin.loadFile('index.html');
-}
-
-app.whenReady().then(() => {
-  // Блокировщик рекламы и трекеров
-  session.defaultSession.webRequest.onBeforeRequest({ urls: adBlockPatterns }, (details, callback) => {
+function setupSessionHooks(ses) {
+  ses.webRequest.onBeforeRequest({ urls: adBlockPatterns }, (details, callback) => {
     if (adblockEnabled) {
       if (mainWin && !mainWin.isDestroyed()) {
         mainWin.webContents.send('ad-blocked');
@@ -59,8 +38,7 @@ app.whenReady().then(() => {
     }
   });
 
-  // Снимаем ограничения X-Frame-Options / CSP для корректной загрузки любых сайтов
-  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+  ses.webRequest.onHeadersReceived((details, callback) => {
     const headers = Object.assign({}, details.responseHeaders);
     delete headers['x-frame-options'];
     delete headers['X-Frame-Options'];
@@ -69,8 +47,7 @@ app.whenReady().then(() => {
     callback({ cancel: false, responseHeaders: headers });
   });
 
-  // Менеджер загрузок
-  session.defaultSession.on('will-download', (event, item) => {
+  ses.on('will-download', (event, item) => {
     const id = Date.now().toString() + Math.random().toString(36).slice(2, 6);
     const filename = item.getFilename();
     const totalBytes = item.getTotalBytes();
@@ -106,9 +83,214 @@ app.whenReady().then(() => {
       }
     });
   });
+}
+
+function attachContextMenu(contents) {
+  contents.on('context-menu', (event, params) => {
+    const template = [];
+
+    if (params.selectionText && params.selectionText.trim().length > 0) {
+      template.push({
+        label: 'Копировать',
+        accelerator: 'CmdOrCtrl+C',
+        click: () => contents.copy()
+      });
+      template.push({
+        label: 'Найти в интернете: «' + params.selectionText.slice(0, 22) + '»',
+        click: () => {
+          if (mainWin && !mainWin.isDestroyed()) {
+            mainWin.webContents.send('open-search-query', params.selectionText.trim());
+          }
+        }
+      });
+      template.push({ type: 'separator' });
+    }
+
+    if (params.isEditable) {
+      template.push({
+        label: 'Вырезать',
+        accelerator: 'CmdOrCtrl+X',
+        enabled: params.editFlags.canCut,
+        click: () => contents.cut()
+      });
+      template.push({
+        label: 'Вставить',
+        accelerator: 'CmdOrCtrl+V',
+        enabled: params.editFlags.canPaste,
+        click: () => contents.paste()
+      });
+      template.push({
+        label: 'Выделить всё',
+        accelerator: 'CmdOrCtrl+A',
+        click: () => contents.selectAll()
+      });
+      template.push({ type: 'separator' });
+    }
+
+    if (params.linkURL) {
+      template.push({
+        label: 'Открыть ссылку в новой вкладке',
+        click: () => {
+          if (mainWin && !mainWin.isDestroyed()) {
+            mainWin.webContents.send('open-new-tab', { url: params.linkURL, incognito: false });
+          }
+        }
+      });
+      template.push({
+        label: 'Открыть в окне Инкогнито',
+        click: () => {
+          if (mainWin && !mainWin.isDestroyed()) {
+            mainWin.webContents.send('open-new-tab', { url: params.linkURL, incognito: true });
+          }
+        }
+      });
+      template.push({
+        label: 'Копировать адрес ссылки',
+        click: () => clipboard.writeText(params.linkURL)
+      });
+      template.push({ type: 'separator' });
+    }
+
+    if (params.mediaType === 'image' && params.srcURL) {
+      template.push({
+        label: 'Открыть картинку в новой вкладке',
+        click: () => {
+          if (mainWin && !mainWin.isDestroyed()) {
+            mainWin.webContents.send('open-new-tab', { url: params.srcURL, incognito: false });
+          }
+        }
+      });
+      template.push({
+        label: 'Копировать адрес картинки',
+        click: () => clipboard.writeText(params.srcURL)
+      });
+      template.push({
+        label: 'Сохранить картинку как...',
+        click: () => contents.downloadURL(params.srcURL)
+      });
+      template.push({ type: 'separator' });
+    }
+
+    if (params.mediaType === 'video') {
+      template.push({
+        label: 'Картинка в картинке (PiP)',
+        click: () => {
+          contents.executeJavaScript(`
+            (function() {
+              const vids = Array.from(document.querySelectorAll('video'));
+              const v = vids.find(el => !el.paused && el.readyState >= 2) || vids[0];
+              if (v) {
+                if (document.pictureInPictureElement) document.exitPictureInPicture();
+                else v.requestPictureInPicture();
+              }
+            })();
+          `).catch(() => {});
+        }
+      });
+      template.push({ type: 'separator' });
+    }
+
+    template.push({
+      label: 'Назад',
+      enabled: contents.canGoBack(),
+      click: () => contents.goBack()
+    });
+    template.push({
+      label: 'Вперёд',
+      enabled: contents.canGoForward(),
+      click: () => contents.goForward()
+    });
+    template.push({
+      label: 'Перезагрузить страницу',
+      accelerator: 'CmdOrCtrl+R',
+      click: () => contents.reload()
+    });
+    template.push({ type: 'separator' });
+    template.push({
+      label: 'Сохранить страницу как...',
+      click: async () => {
+        const res = await dialog.showSaveDialog(mainWin, {
+          defaultPath: 'page.html',
+          filters: [{ name: 'HTML страница', extensions: ['html'] }]
+        });
+        if (!res.canceled && res.filePath) {
+          contents.savePage(res.filePath, 'HTMLComplete').catch(() => {});
+        }
+      }
+    });
+    template.push({
+      label: 'Просмотреть код элемента',
+      click: () => contents.inspectElement(params.x, params.y)
+    });
+
+    const menu = Menu.buildFromTemplate(template);
+    menu.popup({ window: mainWin });
+  });
+}
+
+function createWindow() {
+  mainWin = new BrowserWindow({
+    width: 1340,
+    height: 850,
+    minWidth: 860,
+    minHeight: 600,
+    title: 'Feixi Browser 1.2',
+    icon: path.join(__dirname, 'icon.ico'),
+    backgroundColor: '#121212',
+    autoHideMenuBar: true,
+    webPreferences: {
+      nodeIntegration: true,
+      contextIsolation: false,
+      webviewTag: true
+    }
+  });
+
+  mainWin.loadFile('index.html');
+}
+
+app.whenReady().then(() => {
+  setupSessionHooks(session.defaultSession);
+
+  // Отдельная временная сессия для вкладок Инкогнито (в памяти, без записи на диск)
+  const incognitoSession = session.fromPartition('feixi-incognito');
+  setupSessionHooks(incognitoSession);
+
+  app.on('web-contents-created', (event, contents) => {
+    attachContextMenu(contents);
+  });
 
   ipcMain.on('toggle-adblock', (event, enabled) => {
     adblockEnabled = Boolean(enabled);
+  });
+
+  ipcMain.on('clear-incognito-data', async () => {
+    try {
+      await incognitoSession.clearStorageData();
+      await incognitoSession.clearCache();
+    } catch (e) {}
+  });
+
+  ipcMain.handle('load-unpacked-extension', async () => {
+    const res = await dialog.showOpenDialog(mainWin, {
+      title: 'Выберите папку распакованного расширения Chrome (с manifest.json)',
+      properties: ['openDirectory']
+    });
+    if (res.canceled || !res.filePaths.length) return { ok: false };
+    try {
+      const ext = await session.defaultSession.loadExtension(res.filePaths[0], { allowFileAccess: true });
+      return { ok: true, id: ext.id, name: ext.name, version: ext.version, path: res.filePaths[0] };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('remove-unpacked-extension', async (event, extId) => {
+    try {
+      session.defaultSession.removeExtension(extId);
+      return true;
+    } catch (e) {
+      return false;
+    }
   });
 
   ipcMain.on('open-file-location', (event, filePath) => {
