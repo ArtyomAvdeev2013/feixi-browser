@@ -54,7 +54,7 @@ function setupSessionHooks(ses) {
     }
   });
 
-  ses.webRequest.onHeadersReceived((details, callback) => {
+  ses.webRequest.onHeadersReceived({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
     const headers = Object.assign({}, details.responseHeaders);
     delete headers['x-frame-options'];
     delete headers['X-Frame-Options'];
@@ -393,11 +393,17 @@ app.whenReady().then(() => {
   });
   
   let extPopupWin = null;
-  ipcMain.on('open-ext-popup-win', (event, url) => {
+  let extPopupWin = null;
+  ipcMain.on('open-ext-popup-win', async (event, url) => {
     if (!url) return;
     if (extPopupWin && !extPopupWin.isDestroyed()) {
       extPopupWin.close();
     }
+    try {
+      const origin = new URL(url).origin + '/';
+      await session.defaultSession.serviceWorkers.startWorkerForScope(origin);
+    } catch (e) {}
+
     const [wx, wy] = mainWin.getPosition();
     const [ww] = mainWin.getSize();
     extPopupWin = new BrowserWindow({
@@ -411,9 +417,17 @@ app.whenReady().then(() => {
       backgroundColor: '#1e1e1e',
       webPreferences: {
         session: session.defaultSession,
-        contextIsolation: true
+        contextIsolation: true,
+        sandbox: true
       }
     });
+    extPopupWin.loadURL(url);
+    extPopupWin.on('blur', () => {
+      if (extPopupWin && !extPopupWin.isDestroyed()) {
+        extPopupWin.close();
+      }
+    });
+  });
     extPopupWin.loadURL(url);
     extPopupWin.on('blur', () => {
       if (extPopupWin && !extPopupWin.isDestroyed()) {
