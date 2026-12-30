@@ -251,12 +251,28 @@ function createWindow() {
 app.whenReady().then(() => {
   setupSessionHooks(session.defaultSession);
 
-  // Отдельная временная сессия для вкладок Инкогнито (в памяти, без записи на диск)
   const incognitoSession = session.fromPartition('feixi-incognito');
   setupSessionHooks(incognitoSession);
 
   app.on('web-contents-created', (event, contents) => {
     attachContextMenu(contents);
+
+    // Перехватываем все ссылки с target="_blank" и window.open внутри webview,
+    // чтобы не создавалось отдельное системное окно Electron поверх браузера
+    if (contents.getType() === 'webview') {
+      contents.setWindowOpenHandler((details) => {
+        if (details.url && details.url !== 'about:blank') {
+          const isIncognito = contents.session === incognitoSession;
+          if (mainWin && !mainWin.isDestroyed()) {
+            mainWin.webContents.send('open-new-tab', {
+              url: details.url,
+              incognito: isIncognito
+            });
+          }
+        }
+        return { action: 'deny' };
+      });
+    }
   });
 
   ipcMain.on('toggle-adblock', (event, enabled) => {
@@ -284,6 +300,7 @@ app.whenReady().then(() => {
     }
   });
 
+  ipcRendererHandler = null;
   ipcMain.handle('remove-unpacked-extension', async (event, extId) => {
     try {
       session.defaultSession.removeExtension(extId);
