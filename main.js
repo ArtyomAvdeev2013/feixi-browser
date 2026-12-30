@@ -392,34 +392,21 @@ app.whenReady().then(() => {
     }
   });
   
-  let extPopupWin = null;
-  ipcMain.on('open-ext-popup-win', async (event, url) => {
-    if (!url) return;
-    if (extPopupWin && !extPopupWin.isDestroyed()) {
-      extPopupWin.close();
-    }
+  ipcMain.handle('set-browser-proxy', async (event, proxyRules) => {
     try {
-      const origin = new URL(url).origin + '/';
-      await session.defaultSession.serviceWorkers.startWorkerForScope(origin);
-    } catch (e) {}
-
-    const [wx, wy] = mainWin.getPosition();
-    const [ww] = mainWin.getSize();
-    extPopupWin = new BrowserWindow({
-      width: 380,
-      height: 540,
-      x: wx + ww - 410,
-      y: wy + 85,
-      parent: mainWin,
-      frame: false,
-      resizable: false,
-      backgroundColor: '#1e1e1e',
-      webPreferences: {
-        session: session.defaultSession,
-        contextIsolation: true,
-        sandbox: true
+      if (!proxyRules || !proxyRules.trim()) {
+        await session.defaultSession.setProxy({ mode: 'direct' });
+        await incognitoSession.setProxy({ mode: 'direct' });
+        return { ok: true, active: false };
       }
-    });
+      await session.defaultSession.setProxy({ proxyRules: proxyRules.trim() });
+      await incognitoSession.setProxy({ proxyRules: proxyRules.trim() });
+      return { ok: true, active: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  
     extPopupWin.loadURL(url);
     extPopupWin.on('blur', () => {
       if (extPopupWin && !extPopupWin.isDestroyed()) {
