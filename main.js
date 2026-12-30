@@ -426,14 +426,10 @@ app.whenReady().then(() => {
         extPopupWin.close();
       }
     });
-    extPopupWin.loadURL(url);
-    extPopupWin.on('blur', () => {
-      if (extPopupWin && !extPopupWin.isDestroyed()) {
-        extPopupWin.close();
-      }
-    });
+  });
 
   ipcMain.on('toggle-fullscreen', () => {
+
     if (mainWin && !mainWin.isDestroyed()) {
       mainWin.setFullScreen(!mainWin.isFullScreen());
     }
