@@ -393,7 +393,6 @@ app.whenReady().then(() => {
   });
   
   let extPopupWin = null;
-  let extPopupWin = null;
   ipcMain.on('open-ext-popup-win', async (event, url) => {
     if (!url) return;
     if (extPopupWin && !extPopupWin.isDestroyed()) {
