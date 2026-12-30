@@ -858,6 +858,8 @@
             const webview = document.createElement('webview');
             webview.id = 'frame-' + id;
             webview.setAttribute('useragent', CHROME_UA);
+            // Разрешаем сайтам вызывать window.open, чтобы main.js мог перехватить редирект и отдать его во вкладку
+            webview.setAttribute('allowpopups', '');
             if (incognito) {
                 webview.setAttribute('partition', 'feixi-incognito');
             }
@@ -888,6 +890,23 @@
 
             webview.addEventListener('dom-ready', () => {
                 applyExtensionsToWebview(webview);
+                // Перехватываем клики по ссылкам с target="_blank" прямо внутри страницы,
+                // чтобы они открывались во вкладке мгновенно без создания всплывающих окон
+                webview.executeJavaScript(`
+                    if (!window.__feixiLinkHooked) {
+                        window.__feixiLinkHooked = true;
+                        document.addEventListener('click', function(e) {
+                            const link = e.target.closest('a');
+                            if (link && link.href && (link.target === '_blank' || e.ctrlKey || e.metaKey)) {
+                                if (link.href.startsWith('http://') || link.href.startsWith('https://')) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    window.open(link.href, '_blank');
+                                }
+                            }
+                        }, true);
+                    }
+                `).catch(() => {});
             });
 
             webview.addEventListener('did-navigate', (e) => {
