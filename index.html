@@ -1367,7 +1367,7 @@
     // --- БОКОВАЯ ПАНЕЛЬ ПРИЛОЖЕНИЙ ---
     let sidebarApps = JSON.parse(localStorage.getItem('feixi_sidebar_apps') || JSON.stringify([
         { id: 'app-ai', name: 'Feixi Assistant', url: ASSISTANT_URL, icon: '✨' },
-        { id: 'app-fx', name: 'Feixi', url: 'https://wixsite.com', icon: '' },
+        { id: 'app-fx', name: 'Feixi', url: 'https://feixi1.wixsite.com/feixi', icon: '' },
         { id: 'app-tg', name: 'Telegram', url: 'https://telegram.org', icon: '' }
     ]));
     let activeSidebarAppId = null;
@@ -1471,10 +1471,10 @@
 
     // --- РЕДАКТИРУЕМОЕ ТАБЛО ПОД FEIXI ASSISTANT ---
     let quickLinks = JSON.parse(localStorage.getItem('feixi_quick_links') || JSON.stringify([
-        { name: 'Feixi', url: 'https://wixsite.com', emoji: '🚀' },
-        { name: 'Feixi Видео', url: 'https://wixsite.com', emoji: '🎬' },
-        { name: 'Feixi Музыка', url: 'https://wixsite.com', emoji: '🎵' },
-        { name: 'Feixi Игры', url: 'https://wixsite.com', emoji: '🎮' }
+        { name: 'Feixi', url: 'https://feixi1.wixsite.com/feixi', emoji: '🚀' },
+        { name: 'Feixi Видео', url: 'https://feixi1.wixsite.com/fevideo', emoji: '🎬' },
+        { name: 'Feixi Музыка', url: 'https://feixi1.wixsite.com/feixi-music', emoji: '🎵' },
+        { name: 'Feixi Игры', url: 'https://feixi1.wixsite.com/feixi-games', emoji: '🎮' }
     ]));
 
     function renderQuickGrid() {
