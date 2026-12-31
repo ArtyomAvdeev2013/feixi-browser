@@ -1,7 +1,7 @@
 {
   "name": "feixi-browser",
-  "version": "1.2.0",
-  "description": "Feixi Browser 1.2 for Windows",
+  "version": "1.4.0",
+  "description": "Feixi Browser 1.4 for Windows",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -13,7 +13,7 @@
   },
   "build": {
     "appId": "com.feixi.browser",
-    "productName": "Feixi Browser 1.2",
+    "productName": "Feixi Browser 1.4",
     "win": {
       "icon": "icon.ico",
       "target": [
