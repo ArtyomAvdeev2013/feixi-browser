@@ -249,7 +249,7 @@ function createWindow() {
     height: 850,
     minWidth: 860,
     minHeight: 600,
-    title: 'Feixi Browser 1.2',
+    title: 'Feixi Browser 1.3',
     icon: path.join(__dirname, 'icon.ico'),
     backgroundColor: '#121212',
     autoHideMenuBar: true,
