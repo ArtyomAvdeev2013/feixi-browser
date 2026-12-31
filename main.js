@@ -4,8 +4,8 @@ const path = require('path');
 let mainWin = null;
 let adblockEnabled = true;
 
-const CHROME_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
-const SEC_CH_UA = '"Chromium";v="130", "Google Chrome";v="130", "Not?A_Brand";v="99"';
+const CHROME_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 FeixiBrowser/1.3';
+const SEC_CH_UA = '"Chromium";v="130", "Google Chrome";v="130", "FeixiBrowser";v="1.3"';
 
 const adBlockPatterns = [
   '*://*.doubleclick.net/*',
