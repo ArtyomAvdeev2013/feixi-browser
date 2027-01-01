@@ -1066,7 +1066,7 @@
                 el.appendChild(title);
                 el.appendChild(close);
                 tabBar.insertBefore(el, newTabBtn);
-            });
+            };
         }
 
         function switchTab(id) {
@@ -1831,7 +1831,7 @@
     async function loadWeather() {
         document.getElementById('weatherCity').textContent = weatherData.city;
         try {
-            const url = 'https://api.open-' + 'https://meteo.com' + weatherData.lat + '&longitude=' + weatherData.lon + '&current_weather=true';
+const url = 'https://api.open-' + 'https://meteo.com' + weatherData.lat + '&longitude=' + weatherData.lon + '&current_weather=true';
             const res = await fetch(url);
             const data = await res.json();
             if (data.current_weather) {
@@ -1854,7 +1854,7 @@
         const city = prompt('Введите название города:', weatherData.city);
         if (!city || !city.trim()) return;
         try {
-            const geoUrl = 'https://geocoding-api.open-' + 'https://meteo.com' + encodeURIComponent(city.trim()) + '&count=1&language=ru';
+const geoUrl = 'https://geocoding-api.open-' + 'https://meteo.com' + encodeURIComponent(city.trim()) + '&count=1&language=ru';
             const res = await fetch(geoUrl);
             const geo = await res.json();
             if (geo.results && geo.results[0]) {
