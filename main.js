@@ -15,7 +15,6 @@ function loadSavedChromeExtensions() {
         }
     });
 }
-const path = require('path');
 
 let mainWin = null;
 let adblockEnabled = true;
