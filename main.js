@@ -1,4 +1,20 @@
 const { app, BrowserWindow, session, ipcMain, shell, Menu, clipboard, dialog } = require('electron');
+const https = require('https');
+const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
+
+const EXT_DIR = path.join(app.getPath('userData'), 'feixi-extensions');
+
+function loadSavedChromeExtensions() {
+    if (!fs.existsSync(EXT_DIR)) return;
+    fs.readdirSync(EXT_DIR).forEach(folder => {
+        const fullPath = path.join(EXT_DIR, folder);
+        if (fs.existsSync(path.join(fullPath, 'manifest.json'))) {
+            session.defaultSession.loadExtension(fullPath, { allowFileAccess: true }).catch(() => {});
+        }
+    });
+}
 const path = require('path');
 
 let mainWin = null;
@@ -361,6 +377,44 @@ app.whenReady().then(() => {
       return { ok: false, error: err.message };
     }
   });
+  ipcMain.handle('install-chrome-store-ext', async (event, rawInput) => {
+    try {
+        const match = rawInput.match(/([a-p]{32})/i);
+        if (!match) return { ok: false, error: 'Не найден ID расширения в ссылке' };
+        const extId = match[1].toLowerCase();
+        const crxUrl = 'https://clients2.' + 'https://google.com' + extId + '%26uc';
+
+        const downloadBuffer = (url) => new Promise((resolve, reject) => {
+            https.get(url, (res) => {
+                if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+                    return resolve(downloadBuffer(res.headers.location));
+                }
+                if (res.statusCode !== 200) return reject(new Error('HTTP ' + res.statusCode));
+                const chunks = new Array();
+                res.on('data', c => chunks.push(c));
+                res.on('end', () => resolve(Buffer.concat(chunks)));
+            }).on('error', reject);
+        });
+
+        const buf = await downloadBuffer(crxUrl);
+        const zipStart = buf.indexOf(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+        if (zipStart === -1) return { ok: false, error: 'Не удалось извлечь архив CRX' };
+
+        fs.mkdirSync(EXT_DIR, { recursive: true });
+        const zipPath = path.join(EXT_DIR, extId + '.zip');
+        const targetDir = path.join(EXT_DIR, extId);
+        if (fs.existsSync(targetDir)) fs.rmSync(targetDir, { recursive: true, force: true });
+
+        fs.writeFileSync(zipPath, buf.subarray(zipStart));
+        execSync(`powershell -NoProfile -Command "Expand-Archive -Path '${zipPath}' -DestinationPath '${targetDir}' -Force"`);
+        fs.unlinkSync(zipPath);
+
+        const ext = await session.defaultSession.loadExtension(targetDir, { allowFileAccess: true });
+        return { ok: true, id: ext.id, name: ext.name, version: ext.version };
+    } catch (err) {
+        return { ok: false, error: err.message };
+    }
+});
 
   ipcMain.handle('remove-unpacked-extension', async (event, extId) => {
     try {
@@ -384,7 +438,7 @@ app.whenReady().then(() => {
       mainWin.setFullScreen(!mainWin.isFullScreen());
     }
   });
-
+loadSavedChromeExtensions();
   createWindow();
 
   app.on('activate', () => {
