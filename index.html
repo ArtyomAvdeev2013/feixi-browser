@@ -797,8 +797,6 @@
             <span id="feixiIdAvatar" style="width:20px; height:20px; border-radius:50%; background:linear-gradient(135deg,#2563eb,#7c3aed); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;">F</span>
             <span id="feixiIdShortName" style="font-size:12px; font-weight:600;">Feixi ID</span>
         </button>
-            <span id="feixiIdShortName" style="font-size:12px; font-weight:600;">Feixi ID</span>
-        </button>
     </div>
 
     <div class="bookmarks-bar" id="bookmarksBar"></div>
@@ -1869,7 +1867,7 @@
     async function loadWeather() {
         document.getElementById('weatherCity').textContent = weatherData.city;
         try {
-            const url = 'https://api.open-meteo.' + 'com/v1/forecast?latitude=' + weatherData.lat + '&longitude=' + weatherData.lon + '&current_weather=true';
+            const url = 'open-meteo.com' + weatherData.lat + '&longitude=' + weatherData.lon + '&current_weather=true';
             const res = await fetch(url);
             const data = await res.json();
             if (data.current_weather) {
