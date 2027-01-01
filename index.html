@@ -704,6 +704,61 @@
             color: var(--text-muted);
             font-size: 12px;
         }
+                .home-screen {
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        .home-screen.has-bg .logo-container {
+            background: rgba(18, 18, 18, 0.55);
+            backdrop-filter: blur(8px);
+            padding: 12px 26px;
+            border-radius: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+        }
+        .home-screen.has-bg .grid-title,
+        .home-screen.has-bg .grid-header span {
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+            color: #ffffff;
+        }
+
+        .sidebar-tool-pane {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            padding: 12px;
+            gap: 10px;
+            overflow-y: auto;
+            background: var(--bg-panel);
+        }
+        .sidebar-tool-pane.active {
+            display: flex;
+        }
+        .note-textarea {
+            width: 100%;
+            min-height: 160px;
+            background: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 13px;
+            resize: vertical;
+            outline: none;
+            line-height: 1.45;
+        }
+        .note-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }gap: 6px;
+        }
+
     </style>
 </head>
 <body>
@@ -729,16 +784,19 @@
         <div class="address-bar">
             <span class="incognito-pill" id="incognitoPill">Инкогнито</span>
             <input type="text" class="address-input" id="addressInput" placeholder="Поиск в Яндексе или введите адрес...">
+                        <button type="button" class="star-btn" id="translateBtn" title="Перевести страницу на русский" style="font-size:15px;">🌐</button>
             <button class="star-btn" id="starBtn" title="Добавить в закладки (Ctrl+D)">&#9734;</button>
         </div>
-
-        <button class="nav-btn" id="pipBtn" title="Картинка в картинке (PiP)">📺</button>
         <button class="nav-btn" id="incognitoBtn" title="Новая вкладка Инкогнито (Ctrl+Shift+N)">🕵️</button>
         <button class="nav-btn" id="adblockBtn" title="Блокировщик рекламы">🛡️<span class="ad-badge" id="adBadge">0</span></button>
         <button class="nav-btn" id="extensionsBtn" title="Магазин расширений Feixi">🧩</button>
         <button class="nav-btn" id="downloadsBtn" title="Загрузки (Ctrl+J)">⬇️</button>
         <button class="nav-btn" id="historyBtn" title="История (Ctrl+H)">🕒</button>
         <button class="nav-btn" id="settingsBtn" title="Настройки">⚙️</button>
+                <button type="button" class="nav-btn" id="feixiIdBtn" title="Аккаунт Feixi ID" style="width:auto; padding:0 8px; gap:6px; border:1px solid var(--border); border-radius:16px;">
+            <span id="feixiIdAvatar" style="width:20px; height:20px; border-radius:50%; background:linear-gradient(135deg,#2563eb,#7c3aed); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;">F</span>
+            <span id="feixiIdShortName" style="font-size:12px; font-weight:600;">Feixi ID</span>
+        </button>
     </div>
 
     <div class="bookmarks-bar" id="bookmarksBar"></div>
@@ -755,6 +813,16 @@
                 </div>
             </div>
             <div class="sidebar-webview-wrap" id="sidebarWebviewWrap"></div>
+                        <div class="sidebar-tool-pane" id="sidebarNotesPane">
+                <div style="display:flex; gap:6px;">
+                    <button type="button" class="btn-primary" id="addNoteBtn" style="flex:1;">+ Новая заметка</button>
+                </div>
+                <div id="notesListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+            <div class="sidebar-tool-pane" id="sidebarHistoryPane">
+                <button type="button" class="btn-small" id="sideClearHistoryBtn">Очистить историю</button>
+                <div id="sideHistoryContainer" style="display:flex; flex-direction:column; gap:6px;"></div>
+            </div>
         </div>
 
         <div class="viewport" id="viewport">
@@ -843,11 +911,33 @@
                 <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Поисковая система</div>
                 <select id="searchEngineSelect">
                     <option value="yandex">Яндекс</option>
-                    <option value="rusite">РуСайт (Google CSE)</option>
+                    <option value="rusite">РуСайт</option>
                     <option value="google">Google</option>
                     <option value="duckduckgo">DuckDuckGo</option>
                 </select>
             </div>
+                        <div>
+                <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Фон стартовой страницы</div>
+                <select id="bgPresetSelect">
+                    <option value="none">Без фона (по умолчанию)</option>
+                    <option value="linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%)">Глубокий космос</option>
+                    <option value="linear-gradient(135deg, #1e293b 0%, #0f766e 100%)">Северное сияние</option>
+                    <option value="linear-gradient(135deg, #3b0764 0%, #9d174d 50%, #ea580c 100%)">Вечерний закат</option>
+                    <option value="custom">Своё изображение...</option>
+                </select>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                    <input type="file" id="bgFileInput" accept="image/*" style="display:none;">
+                    <button type="button" class="btn-small" id="uploadBgBtn" style="flex:1;">🖼️ Выбрать файл</button>
+                    <button type="button" class="btn-small" id="resetBgBtn">Сбросить</button>
+                </div>
+            </div>
+        </div>
+                   <div class="drawer" id="accountDrawer">
+            <div class="drawer-header">
+                <span>Аккаунт Feixi ID</span>
+                <button type="button" class="btn-small" onclick="closeDrawers()">✕</button>
+            </div>
+            <div id="accountDrawerBody" style="display:flex; flex-direction:column; gap:10px;"></div>
         </div>
     </div>
             <div class="modal-backdrop" id="siteModal">
@@ -982,7 +1072,12 @@
                 navigateTo(url);
             }
         }
+        webview.addEventListener('dom-ready', () => {
+            applyExtensionsToWebview(webview);
+            injectVideoWidget(webview);
+        });
 
+        
         function renderTabs() {
             document.querySelectorAll('.tab').forEach(el => el.remove());
 
@@ -1253,6 +1348,64 @@
                 box.appendChild(row);
             });
         }
+    function injectVideoWidget(wv) {
+        wv.executeJavaScript(`
+            (function() {
+                if (window.__feixiVidWidget) return;
+                window.__feixiVidWidget = true;
+                const bar = document.createElement('div');
+                bar.style.cssText = 'position:fixed;z-index:2147483647;display:none;gap:6px;background:rgba(15,15,15,0.88);backdrop-filter:blur(6px);padding:5px 10px;border-radius:16px;border:1px solid rgba(255,255,255,0.18);font-family:sans-serif;font-size:12px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,0.4);';
+                const mkBtn = (txt) => {
+                    const b = document.createElement('button');
+                    b.textContent = txt;
+                    b.style.cssText = 'background:rgba(255,255,255,0.12);border:none;color:#fff;padding:3px 9px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:600;';
+                    return b;
+                };
+                const pipB = mkBtn('📺 В окне');
+                const subB = mkBtn('💬 Субтитры');
+                bar.append(pipB, subB);
+                document.body.appendChild(bar);
+                let activeVid = null, hideT = null;
+
+                pipB.onclick = (e) => {
+                    e.stopPropagation();
+                    if (!activeVid) return;
+                    if (document.pictureInPictureElement) document.exitPictureInPicture();
+                    else activeVid.requestPictureInPicture().catch(() => {});
+                };
+
+                subB.onclick = (e) => {
+                    e.stopPropagation();
+                    if (!activeVid) return;
+                    const ytSub = document.querySelector('.ytp-subtitles-button');
+                    if (ytSub) { ytSub.click(); return; }
+                    const tracks = Array.from(activeVid.textTracks || []);
+                    if (!tracks.length) { subB.textContent = '💬 Нет дорожек'; setTimeout(() => subB.textContent = '💬 Субтитры', 1500); return; }
+                    const isShowing = tracks.some(t => t.mode === 'showing');
+                    tracks.forEach(t => { t.mode = isShowing ? 'disabled' : 'showing'; });
+                    subB.style.background = isShowing ? 'rgba(255,255,255,0.12)' : '#3b82f6';
+                };
+                                const showFor = (v) => {
+                    clearTimeout(hideT);
+                    activeVid = v;
+                    const r = v.getBoundingClientRect();
+                    if (r.width < 160 || r.height < 100) return;
+                    bar.style.left = Math.max(8, r.left + r.width / 2 - 95) + 'px';
+                    bar.style.top = Math.max(8, r.top + 10) + 'px';
+                    bar.style.display = 'flex';
+                };
+                const schedHide = () => { hideT = setTimeout(() => { bar.style.display = 'none'; }, 1200); };
+
+                bar.onmouseenter = () => clearTimeout(hideT);
+                bar.onmouseleave = schedHide;
+
+                document.addEventListener('mousemove', (e) => {
+                    const v = e.target.closest && e.target.closest('video');
+                    if (v) showFor(v);
+                }, true);
+            })();
+        `).catch(() => {});
+    }
 
         function applyExtensionsToWebview(wv) {
             builtInExtensions.forEach(ext => {
@@ -1349,22 +1502,6 @@
             if (tab && tab.url) tab.webview.reload();
         };
 
-        document.getElementById('pipBtn').onclick = () => {
-            const tab = getActiveTab();
-            if (tab && tab.url) {
-                tab.webview.executeJavaScript(`
-                    (function() {
-                        const vids = Array.from(document.querySelectorAll('video'));
-                        const v = vids.find(el => !el.paused && el.readyState >= 2) || vids[0];
-                        if (v) {
-                            if (document.pictureInPictureElement) document.exitPictureInPicture();
-                            else v.requestPictureInPicture();
-                        }
-                    })();
-                `).catch(() => {});
-            }
-        };
-
         document.getElementById('adblockBtn').onclick = () => {
             adblockOn = !adblockOn;
             ipcRenderer.send('toggle-adblock', adblockOn);
@@ -1419,31 +1556,46 @@
         }
     }
 
+    let activeSidebarTool = null; // 'notes' | 'history' | null
+    let feixiNotes = JSON.parse(localStorage.getItem('feixi_notes') || '[{"id":1,"text":"Добро пожаловать в заметки Feixi!"}]');
+
     function renderSidebar() {
         const strip = document.getElementById('sidebarStrip');
         strip.innerHTML = '';
+
+        // Системные иконки: Заметки и История
+        [
+            { id: 'notes', icon: '📝', title: 'Заметки' },
+            { id: 'history', icon: '🕒', title: 'История' }
+        ].forEach(tool => {
+            const btn = document.createElement('button');
+            btn.className = 'sidebar-app-btn' + (activeSidebarTool === tool.id ? ' active' : '');
+            btn.title = tool.title;
+            btn.textContent = tool.icon;
+            btn.onclick = () => toggleSidebarTool(tool.id, tool.title);
+            strip.appendChild(btn);
+        });
+
+        const sep = document.createElement('div');
+        sep.style.cssText = 'width:24px; height:1px; background:var(--border); margin:2px 0;';
+        strip.appendChild(sep);
 
         sidebarApps.forEach(app => {
             const btn = document.createElement('button');
             btn.className = 'sidebar-app-btn' + (app.id === activeSidebarAppId ? ' active' : '');
             btn.title = `${app.name} (ПКМ — удалить)`;
-
             if (app.icon) {
                 btn.textContent = app.icon;
             } else {
                 const fav = getFaviconUrl(app.url);
                 btn.innerHTML = fav ? `<img src="${fav}" onerror="this.replaceWith(document.createTextNode('${app.name[0].toUpperCase()}'))">` : app.name[0].toUpperCase();
             }
-
             btn.onclick = () => toggleSidebarApp(app.id);
             btn.oncontextmenu = (e) => {
                 e.preventDefault();
                 if (confirm(`Удалить «${app.name}» с боковой панели?`)) {
                     if (activeSidebarAppId === app.id) closeSidebarPanel();
-                    if (sidebarWebviews[app.id]) {
-                        sidebarWebviews[app.id].remove();
-                        delete sidebarWebviews[app.id];
-                    }
+                    if (sidebarWebviews[app.id]) { sidebarWebviews[app.id].remove(); delete sidebarWebviews[app.id]; }
                     sidebarApps = sidebarApps.filter(a => a.id !== app.id);
                     localStorage.setItem('feixi_sidebar_apps', JSON.stringify(sidebarApps));
                     renderSidebar();
@@ -1460,25 +1612,38 @@
         addBtn.onclick = () => openSiteModal('sidebar');
         strip.appendChild(addBtn);
     }
+    function hideAllSidebarContent() {
+        document.getElementById('sidebarWebviewWrap').style.display = 'none';
+        document.getElementById('sidebarNotesPane').classList.remove('active');
+        document.getElementById('sidebarHistoryPane').classList.remove('active');
+    }
+
+    function toggleSidebarTool(toolId, title) {
+        const panel = document.getElementById('sidebarPanel');
+        if (activeSidebarTool === toolId && panel.classList.contains('open')) { closeSidebarPanel(); return; }
+        activeSidebarTool = toolId; activeSidebarAppId = null;
+        document.getElementById('sidebarPanelTitle').textContent = title;
+        panel.classList.add('open');
+        hideAllSidebarContent();
+        if (toolId === 'notes') { document.getElementById('sidebarNotesPane').classList.add('active'); renderNotesList(); }
+        if (toolId === 'history') { document.getElementById('sidebarHistoryPane').classList.add('active'); renderSideHistory(); }
+        renderSidebar();
+    }
 
     function toggleSidebarApp(appId) {
         const panel = document.getElementById('sidebarPanel');
-        if (activeSidebarAppId === appId && panel.classList.contains('open')) {
-            closeSidebarPanel();
-            return;
-        }
+        if (activeSidebarAppId === appId && panel.classList.contains('open')) { closeSidebarPanel(); return; }
         const app = sidebarApps.find(a => a.id === appId);
         if (!app) return;
-
-        activeSidebarAppId = appId;
+        activeSidebarAppId = appId; activeSidebarTool = null;
         document.getElementById('sidebarPanelTitle').textContent = app.name;
         panel.classList.add('open');
-
+        hideAllSidebarContent();
+        document.getElementById('sidebarWebviewWrap').style.display = 'block';
         Object.values(sidebarWebviews).forEach(wv => wv.classList.remove('active'));
         if (!sidebarWebviews[appId]) {
             const wv = document.createElement('webview');
-            wv.setAttribute('allowpopups', '');
-            wv.src = app.url;
+            wv.setAttribute('allowpopups', ''); wv.src = app.url;
             document.getElementById('sidebarWebviewWrap').appendChild(wv);
             sidebarWebviews[appId] = wv;
         }
@@ -1487,10 +1652,46 @@
     }
 
     function closeSidebarPanel() {
-        activeSidebarAppId = null;
+        activeSidebarAppId = null; activeSidebarTool = null;
         document.getElementById('sidebarPanel').classList.remove('open');
         renderSidebar();
     }
+    function renderNotesList() {
+        const box = document.getElementById('notesListContainer');
+        box.innerHTML = '';
+        feixiNotes.forEach((note, idx) => {
+            const card = document.createElement('div');
+            card.className = 'note-card';
+            const ta = document.createElement('textarea');
+            ta.className = 'note-textarea';
+            ta.placeholder = 'Введите текст заметки...';
+            ta.value = note.text;
+            ta.oninput = () => { feixiNotes[idx].text = ta.value; localStorage.setItem('feixi_notes', JSON.stringify(feixiNotes)); };
+            const del = document.createElement('button');
+            del.className = 'btn-small';
+            del.textContent = '🗑 Удалить заметку';
+            del.style.alignSelf = 'flex-end';
+            del.onclick = () => { feixiNotes.splice(idx, 1); localStorage.setItem('feixi_notes', JSON.stringify(feixiNotes)); renderNotesList(); };
+            card.append(ta, del);
+            box.appendChild(card);
+        });
+    }
+
+    function renderSideHistory() {
+        const box = document.getElementById('sideHistoryContainer');
+        box.innerHTML = historyItems.length ? '' : '<span style="color:var(--text-muted); font-size:13px;">История пуста</span>';
+        historyItems.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'list-item';
+            row.style.cursor = 'pointer';
+            row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.title}</span><span style="color:var(--text-muted); font-size:11px;">${item.time}</span>`;
+            row.onclick = () => navigateTo(item.url);
+            box.appendChild(row);
+        });
+    }
+
+    document.getElementById('addNoteBtn').onclick = () => { feixiNotes.unshift({ id: Date.now(), text: '' }); localStorage.setItem('feixi_notes', JSON.stringify(feixiNotes)); renderNotesList(); };
+    document.getElementById('sideClearHistoryBtn').onclick = () => { historyItems = new Array(); localStorage.setItem('feixi_history', '[]'); renderSideHistory(); };
 
     document.getElementById('sidebarCloseBtn').onclick = closeSidebarPanel;
     document.getElementById('sidebarReloadBtn').onclick = () => {
@@ -1635,6 +1836,108 @@
 
     renderSidebar();
     renderQuickGrid();
+    let weatherData = JSON.parse(localStorage.getItem('feixi_weather') || '{"city":"Орск","lat":51.229,"lon":58.475}');
+
+    function getWeatherEmoji(code) {
+        if (code === 0) return '☀️';
+        if (code <= 3) return '⛅';
+        if (code <= 48) return '🌫️';
+        if (code <= 67) return '🌧️';
+        if (code <= 77) return '❄️';
+        if (code <= 86) return '🌨️';
+        return '⛈️';
+    }
+
+    async function loadWeather() {
+        document.getElementById('weatherCity').textContent = weatherData.city;
+        try {
+            const url = 'https://api.open-' + 'https://meteo.com' + weatherData.lat + '&longitude=' + weatherData.lon + '&current_weather=true';
+            const res = await fetch(url);
+            const data = await res.json();
+            if (data.current_weather) {
+                const t = Math.round(data.current_weather.temperature);
+                document.getElementById('weatherTemp').textContent = (t > 0 ? '+' + t : t) + '°';
+                document.getElementById('weatherIcon').textContent = getWeatherEmoji(data.current_weather.weathercode);
+            }
+        } catch (e) {
+            document.getElementById('weatherTemp').textContent = 'Нет сети';
+        }
+    }
+
+    document.getElementById('weatherOpenYandex').onclick = () => {
+        navigateTo('https://yandex.' + 'ru/pogoda/?lat=' + weatherData.lat + '&lon=' + weatherData.lon);
+    };
+    document.getElementById('weatherIcon').onclick = document.getElementById('weatherOpenYandex').onclick;
+
+    document.getElementById('weatherChangeCityBtn').onclick = async (e) => {
+        e.stopPropagation();
+        const city = prompt('Введите название города:', weatherData.city);
+        if (!city || !city.trim()) return;
+        try {
+            const geoUrl = 'https://geocoding-api.open-' + 'https://meteo.com' + encodeURIComponent(city.trim()) + '&count=1&language=ru';
+            const res = await fetch(geoUrl);
+            const geo = await res.json();
+            if (geo.results && geo.results[0]) {
+                weatherData = { city: geo.results[0].name, lat: geo.results[0].latitude, lon: geo.results[0].longitude };
+                localStorage.setItem('feixi_weather', JSON.stringify(weatherData));
+                loadWeather();
+            } else {
+                alert('Город не найден');
+            }
+        } catch (err) {
+            alert('Ошибка поиска города');
+        }
+    };
+
+    loadWeather();
+            let savedBg = localStorage.getItem('feixi_custom_bg') || 'none';
+
+    function applyHomeBackground(bgVal) {
+        savedBg = bgVal;
+        localStorage.setItem('feixi_custom_bg', bgVal);
+        if (!bgVal || bgVal === 'none') {
+            homeScreen.style.backgroundImage = '';
+            homeScreen.classList.remove('has-bg');
+            document.getElementById('bgPresetSelect').value = 'none';
+        } else {
+            homeScreen.style.backgroundImage = bgVal.startsWith('data:') ? `url("${bgVal}")` : bgVal;
+            homeScreen.classList.add('has-bg');
+            const sel = document.getElementById('bgPresetSelect');
+            sel.value = bgVal.startsWith('data:') ? 'custom' : bgVal;
+        }
+    }
+
+    document.getElementById('bgPresetSelect').onchange = (e) => {
+        if (e.target.value === 'custom') {
+            document.getElementById('bgFileInput').click();
+        } else {
+            applyHomeBackground(e.target.value);
+        }
+    };
+
+    document.getElementById('uploadBgBtn').onclick = () => document.getElementById('bgFileInput').click();
+    document.getElementById('resetBgBtn').onclick = () => applyHomeBackground('none');
+
+    document.getElementById('bgFileInput').onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => applyHomeBackground(ev.target.result);
+        reader.readAsDataURL(file);
+    };
+
+    applyHomeBackground(savedBg);
+            document.getElementById('translateBtn').onclick = () => {
+        const tab = getActiveTab();
+        if (!tab || !tab.url || !tab.url.startsWith('http')) return;
+        const trBase = 'https://translate.yandex.' + 'ru/translate?url=';
+        if (tab.url.startsWith(trBase)) {
+            const orig = new URL(tab.url).searchParams.get('url');
+            if (orig) navigateTo(orig);
+        } else {
+            navigateTo(trBase + encodeURIComponent(tab.url) + '&lang=en-ru');
+        }
+    };
 
         applyTheme(currentTheme);
         applySearchEngine(currentEngine);
