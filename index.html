@@ -675,6 +675,35 @@
             font-size: 13px;
             outline: none;
         }
+                .weather-widget {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 8px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+            z-index: 10;
+            transition: transform 0.15s, background 0.15s;
+        }
+        .weather-widget:hover {
+            background: var(--bg-card-hover);
+            transform: translateY(-1px);
+        }
+        .weather-temp {
+            font-weight: 700;
+            font-size: 15px;
+        }
+        .weather-city {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
     </style>
 </head>
 <body>
@@ -731,6 +760,14 @@
         <div class="viewport" id="viewport">
 
         <div class="home-screen active" id="homeScreen">
+                        <div class="weather-widget" id="weatherWidget">
+                <span id="weatherIcon" title="Открыть Яндекс.Погоду">⛅</span>
+                <div id="weatherOpenYandex" title="Открыть Яндекс.Погоду">
+                    <div class="weather-temp" id="weatherTemp">--°</div>
+                    <div class="weather-city" id="weatherCity">Орск</div>
+                </div>
+                <button type="button" class="btn-small" id="weatherChangeCityBtn" title="Выбрать город" style="padding:2px 6px; font-size:11px;">✎</button>
+            </div>
             <div class="logo-container">
                 <svg width="310" height="105" viewBox="0 0 340 115" fill="none">
                     <path d="M24 38L11 30L26 24L24 9L38 17L47 6L52 20" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
