@@ -1063,9 +1063,37 @@
         }
 
         function renderTabs() {
+            document.querySelectorAll('.tab').forEach(el => el.remove());
+
+            tabs.forEach(tab => {
+                const el = document.createElement('div');
+                el.className = 'tab' + (tab.id === activeTabId ? ' active' : '') + (tab.incognito ? ' incognito' : '');
+                el.onclick = () => switchTab(tab.id);
+
+                if (tab.favicon && tab.url) {
+                    const img = document.createElement('img');
+                    img.className = 'tab-favicon';
+                    img.src = tab.favicon;
+                    img.onerror = () => { img.style.display = 'none'; };
+                    el.appendChild(img);
+                }
+
+                const title = document.createElement('span');
+                title.className = 'tab-title';
+                title.textContent = (tab.incognito ? '🕵️ ' : '') + tab.title;
+
+                const close = document.createElement('span');
+                close.className = 'tab-close';
+                close.innerHTML = '&times;';
+                close.onclick = (e) => {
+                    e.stopPropagation();
+                    closeTab(tab.id);
+                };
+
                 el.appendChild(title);
                 el.appendChild(close);
                 tabBar.insertBefore(el, newTabBtn);
+            });
         }
 
         function switchTab(id) {
