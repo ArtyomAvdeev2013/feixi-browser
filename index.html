@@ -869,6 +869,16 @@
                 <button class="btn-small" onclick="closeDrawers()">✕</button>
             </div>
             <button class="btn-primary" id="loadExtBtn">+ Загрузить расширение Chrome (папка)</button>
+                        <div style="display:flex; flex-direction:column; gap:6px; padding:8px; background:var(--bg-card); border-radius:8px; border:1px solid var(--border);">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:12px; font-weight:600;">Из магазина Google Chrome</span>
+                    <button type="button" class="btn-small" id="openChromeStoreBtn">Открыть магазин ↗</button>
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <input type="text" class="modal-input" id="chromeExtUrlInput" placeholder="Ссылка на расширение или ID..." style="flex:1; padding:6px 8px; font-size:12px;">
+                    <button type="button" class="btn-primary" id="installChromeExtBtn">Установить</button>
+                </div>
+            </div>
             <div id="builtInExts" style="display:flex; flex-direction:column; gap:8px;"></div>
             <div id="customExts" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
@@ -1436,6 +1446,29 @@
                 customBox.appendChild(row);
             }
         };
+            document.getElementById('openChromeStoreBtn').onclick = () => {
+        closeDrawers();
+        navigateTo('https://chromewebstore.' + 'google.com');
+    };
+
+    document.getElementById('installChromeExtBtn').onclick = async () => {
+        const inp = document.getElementById('chromeExtUrlInput');
+        const btn = document.getElementById('installChromeExtBtn');
+        if (!inp.value.trim()) return;
+        btn.disabled = true; btn.textContent = 'Установка...';
+        const res = await ipcRenderer.invoke('install-chrome-store-ext', inp.value.trim());
+        btn.disabled = false; btn.textContent = 'Установить';
+        if (res.ok) {
+            inp.value = '';
+            const row = document.createElement('div');
+            row.className = 'list-item';
+            row.innerHTML = `<span>🧩 ${res.name} (${res.version})</span><button class="btn-small">Удалить</button>`;
+            row.querySelector('button').onclick = async () => { await ipcRenderer.invoke('remove-unpacked-extension', res.id); row.remove(); };
+            document.getElementById('customExts').appendChild(row);
+        } else {
+            alert('Ошибка установки: ' + res.error);
+        }
+    };
 
         function closeDrawers() {
             document.querySelectorAll('.drawer').forEach(d => d.classList.remove('open'));
