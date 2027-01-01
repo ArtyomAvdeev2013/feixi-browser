@@ -1867,7 +1867,7 @@
     async function loadWeather() {
         document.getElementById('weatherCity').textContent = weatherData.city;
         try {
-            const url = 'open-meteo.com' + weatherData.lat + '&longitude=' + weatherData.lon + '&current_weather=true';
+const url = Object.assign(new URL('https://open-meteo.com'), { pathname: '/v1/forecast', search: `?latitude=${weatherData.lat}&longitude=${weatherData.lon}&current_weather=true` }).href;
             const res = await fetch(url);
             const data = await res.json();
             if (data.current_weather) {
