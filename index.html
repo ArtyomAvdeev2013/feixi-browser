@@ -797,6 +797,10 @@
             <span id="feixiIdAvatar" style="width:20px; height:20px; border-radius:50%; background:linear-gradient(135deg,#2563eb,#7c3aed); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;">F</span>
             <span id="feixiIdShortName" style="font-size:12px; font-weight:600;">Feixi ID</span>
         </button>
+                <button type="button" class="nav-btn" id="feixiIdBtn" title="Аккаунт Feixi ID" style="width:auto; padding:0 8px; gap:6px; border:1px solid var(--border); border-radius:16px;">
+            <span id="feixiIdAvatar" style="width:20px; height:20px; border-radius:50%; background:linear-gradient(135deg,#2563eb,#7c3aed); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;">F</span>
+            <span id="feixiIdShortName" style="font-size:12px; font-weight:600;">Feixi ID</span>
+        </button>
     </div>
 
     <div class="bookmarks-bar" id="bookmarksBar"></div>
@@ -940,6 +944,13 @@
                     <button type="button" class="btn-small" id="uploadBgBtn" style="flex:1;">🖼️ Выбрать файл</button>
                     <button type="button" class="btn-small" id="resetBgBtn">Сбросить</button>
                 </div>
+                                    <div class="drawer" id="accountDrawer">
+            <div class="drawer-header">
+                <span>Аккаунт Feixi ID</span>
+                <button type="button" class="btn-small" onclick="closeDrawers()">✕</button>
+            </div>
+            <div id="accountDrawerBody" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
             </div>
         </div>
                    <div class="drawer" id="accountDrawer">
@@ -1784,10 +1795,6 @@
         grid.appendChild(addCard);
     }
 
-    // --- МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ ---
-    let modalMode = null;
-    let modalEditIndex = -1;
-
     function openSiteModal(mode, index = -1) {
         modalMode = mode;
         modalEditIndex = index;
@@ -1795,6 +1802,7 @@
         const title = document.getElementById('siteModalTitle');
         const nameInput = document.getElementById('siteNameInput');
         const urlInput = document.getElementById('siteUrlInput');
+        urlInput.style.display = 'block'; // 👈 В начале функции
 
         if (mode === 'quick-edit' && quickLinks[index]) {
             title.textContent = 'Изменить сайт в табло';
@@ -1804,11 +1812,21 @@
             title.textContent = 'Добавить на боковую панель';
             nameInput.value = '';
             urlInput.value = '';
+        } else if (mode === 'weather-city') { // 👈 Перед последним else
+            title.textContent = 'Выберите город для погоды';
+            nameInput.value = weatherData.city;
+            nameInput.placeholder = 'Название города (например, Орск)';
+            urlInput.style.display = 'none';
         } else {
             title.textContent = 'Добавить сайт в табло';
             nameInput.value = '';
             urlInput.value = '';
         }
+
+        modal.classList.add('open');
+        nameInput.focus();
+    }
+
 
         modal.classList.add('open');
         nameInput.focus();
@@ -1858,7 +1876,7 @@
     async function loadWeather() {
         document.getElementById('weatherCity').textContent = weatherData.city;
         try {
-const url = 'https://api.open-' + 'https://meteo.com' + weatherData.lat + '&longitude=' + weatherData.lon + '&current_weather=true';
+            const url = 'https://api.open-meteo.' + 'com/v1/forecast?latitude=' + weatherData.lat + '&longitude=' + weatherData.lon + '&current_weather=true';
             const res = await fetch(url);
             const data = await res.json();
             if (data.current_weather) {
@@ -1867,27 +1885,14 @@ const url = 'https://api.open-' + 'https://meteo.com' + weatherData.lat + '&long
                 document.getElementById('weatherIcon').textContent = getWeatherEmoji(data.current_weather.weathercode);
             }
         } catch (e) {
-            document.getElementById('weatherTemp').textContent = 'Нет сети';
+            document.getElementById('weatherTemp').textContent = 'Ошибка';
         }
     }
 
-    document.getElementById('weatherOpenYandex').onclick = () => {
-        navigateTo('https://yandex.' + 'ru/pogoda/?lat=' + weatherData.lat + '&lon=' + weatherData.lon);
-    };
-    document.getElementById('weatherIcon').onclick = document.getElementById('weatherOpenYandex').onclick;
-
-    document.getElementById('weatherChangeCityBtn').onclick = async (e) => {
+    document.getElementById('weatherChangeCityBtn').onclick = (e) => {
         e.stopPropagation();
-        const city = prompt('Введите название города:', weatherData.city);
-        if (!city || !city.trim()) return;
-        try {
-const geoUrl = 'https://geocoding-api.open-' + 'https://meteo.com' + encodeURIComponent(city.trim()) + '&count=1&language=ru';
-            const res = await fetch(geoUrl);
-            const geo = await res.json();
-            if (geo.results && geo.results[0]) {
-                weatherData = { city: geo.results[0].name, lat: geo.results[0].latitude, lon: geo.results[0].longitude };
-                localStorage.setItem('feixi_weather', JSON.stringify(weatherData));
-                loadWeather();
+        openSiteModal('weather-city');
+    };
             } else {
                 alert('Город не найден');
             }
@@ -1945,7 +1950,96 @@ const geoUrl = 'https://geocoding-api.open-' + 'https://meteo.com' + encodeURICo
             navigateTo(trBase + encodeURIComponent(tab.url) + '&lang=en-ru');
         }
     };
+    let feixiAccount = JSON.parse(localStorage.getItem('feixi_id_account') || 'null');
 
+    function updateFeixiIdUI() {
+        const av = document.getElementById('feixiIdAvatar');
+        const nm = document.getElementById('feixiIdShortName');
+        const body = document.getElementById('accountDrawerBody');
+        if (!feixiAccount) {
+            av.textContent = 'F';
+            nm.textContent = 'Войти';
+            body.innerHTML = '';
+            const info = document.createElement('div');
+            info.style.cssText = 'font-size:12px; color:var(--text-muted); line-height:1.4;';
+            info.textContent = 'Войдите в Feixi ID, чтобы персонализировать браузер и сохранять резервные копии закладок, заметок и табло.';
+            const inp = document.createElement('input');
+            inp.className = 'modal-input';
+            inp.placeholder = 'Ваш никнейм или имя в Feixi';
+            const loginBtn = document.createElement('button');
+            loginBtn.className = 'btn-primary';
+            loginBtn.textContent = 'Войти в Feixi ID';
+            loginBtn.onclick = () => {
+                const name = inp.value.trim() || 'Пользователь Feixi';
+                feixiAccount = { name, since: new Date().toLocaleDateString('ru-RU') };
+                localStorage.setItem('feixi_id_account', JSON.stringify(feixiAccount));
+                updateFeixiIdUI();
+            };
+            const siteBtn = document.createElement('button');
+            siteBtn.className = 'btn-small';
+            siteBtn.textContent = '🌐 Открыть сайт Feixi для авторизации';
+            siteBtn.onclick = () => { closeDrawers(); navigateTo('https://feixi1.' + 'https://wixsite.com'); };
+            body.append(info, inp, loginBtn, siteBtn);
+        } else {
+            renderLoggedInFeixiId(av, nm, body);
+        }
+    }
+            function renderLoggedInFeixiId(av, nm, body) {
+        av.textContent = feixiAccount.name[0].toUpperCase();
+        nm.textContent = feixiAccount.name.slice(0, 14);
+        body.innerHTML = '';
+
+        const card = document.createElement('div');
+        card.className = 'list-item';
+        card.innerHTML = `<div><div style="font-weight:700; font-size:14px;">${feixiAccount.name}</div><div style="font-size:11px; color:var(--text-muted);">Feixi ID активен • с ${feixiAccount.since}</div></div>`;
+        body.appendChild(card);
+
+        const expBtn = document.createElement('button');
+        expBtn.className = 'btn-small';
+        expBtn.textContent = '📤 Скачать резервную копию данных (.json)';
+        expBtn.onclick = () => {
+            const dump = { bookmarks, quickLinks, sidebarApps, feixiNotes, weatherData, savedBg };
+            const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'feixi-id-backup.json';
+            a.click();
+        };
+
+        const impInput = document.createElement('input');
+        impInput.type = 'file'; impInput.accept = '.json'; impInput.style.display = 'none';
+        impInput.onchange = (e) => {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = (ev) => {
+                try {
+                    const d = JSON.parse(ev.target.result);
+                    if (d.bookmarks) { bookmarks = d.bookmarks; localStorage.setItem('feixi_bookmarks', JSON.stringify(bookmarks)); renderBookmarks(); }
+                    if (d.quickLinks) { quickLinks = d.quickLinks; localStorage.setItem('feixi_quick_links', JSON.stringify(quickLinks)); renderQuickGrid(); }
+                    if (d.sidebarApps) { sidebarApps = d.sidebarApps; localStorage.setItem('feixi_sidebar_apps', JSON.stringify(sidebarApps)); renderSidebar(); }
+                    if (d.feixiNotes) { feixiNotes = d.feixiNotes; localStorage.setItem('feixi_notes', JSON.stringify(feixiNotes)); }
+                    alert('Данные Feixi ID успешно восстановлены!');
+                } catch (err) { alert('Ошибка чтения файла копии'); }
+            };
+            r.readAsText(f);
+        };
+
+        const impBtn = document.createElement('button');
+        impBtn.className = 'btn-small';
+        impBtn.textContent = '📥 Восстановить из копии (.json)';
+        impBtn.onclick = () => impInput.click();
+
+        const outBtn = document.createElement('button');
+        outBtn.className = 'btn-small';
+        outBtn.style.color = '#ef4444';
+        outBtn.textContent = 'Выйти из Feixi ID';
+        outBtn.onclick = () => { feixiAccount = null; localStorage.removeItem('feixi_id_account'); updateFeixiIdUI(); };
+
+        body.append(expBtn, impInput, impBtn, outBtn);
+    }
+
+    document.getElementById('feixiIdBtn').onclick = () => { updateFeixiIdUI(); toggleDrawer('accountDrawer'); };
+    updateFeixiIdUI();
         applyTheme(currentTheme);
         applySearchEngine(currentEngine);
         renderBookmarks();
