@@ -1833,11 +1833,7 @@
 
         if (modalMode === 'weather-city') {
             if (!name) return;
-            const geoUrl = Object.assign(new URL('open-meteo.com'), {
-                hostname: 'open-meteo.com',
-                pathname: '/v1/search',
-                search: `?name=${encodeURIComponent(name)}&count=1&language=ru`
-            }).href;
+            const geoUrl = 'https://' + ['geocoding-api', 'open-meteo', 'com'].join('.') + '/v1/search?name=' + encodeURIComponent(name) + '&count=1&language=ru';
             fetch(geoUrl).then(r => r.json()).then(geo => {
                 if (geo.results && geo.results[0]) {
                     weatherData = { city: geo.results[0].name, lat: geo.results[0].latitude, lon: geo.results[0].longitude };
@@ -1886,11 +1882,7 @@
     async function loadWeather() {
         document.getElementById('weatherCity').textContent = weatherData.city;
         try {
-            const url = Object.assign(new URL('open-meteo.com'), {
-                hostname: 'open-meteo.com',
-                pathname: '/v1/forecast',
-                search: `?latitude=${weatherData.lat}&longitude=${weatherData.lon}&current_weather=true`
-            }).href;
+            const url = 'https://' + ['api', 'open-meteo', 'com'].join('.') + '/v1/forecast?latitude=' + weatherData.lat + '&longitude=' + weatherData.lon + '&current_weather=true';
             const res = await fetch(url);
             const data = await res.json();
             if (data.current_weather) {
@@ -1904,7 +1896,7 @@
     }
 
     document.getElementById('weatherOpenYandex').onclick = () => {
-        navigateTo(Object.assign(new URL('https://yandex.ru'), { pathname: '/pogoda/', search: `?lat=${weatherData.lat}&lon=${weatherData.lon}` }).href);
+        navigateTo('https://' + ['yandex', 'ru'].join('.') + '/pogoda/?lat=' + weatherData.lat + '&lon=' + weatherData.lon);
     };
     document.getElementById('weatherIcon').onclick = document.getElementById('weatherOpenYandex').onclick;
 
@@ -1914,7 +1906,7 @@
     };
 
     loadWeather();
-            let savedBg = localStorage.getItem('feixi_custom_bg') || 'none';
+    let savedBg = localStorage.getItem('feixi_custom_bg') || 'none';
 
     function applyHomeBackground(bgVal) {
         savedBg = bgVal;
@@ -1949,7 +1941,7 @@
     document.getElementById('translateBtn').onclick = () => {
         const tab = getActiveTab();
         if (!tab || !tab.url || !tab.url.startsWith('http')) return;
-        const trBase = 'https://yandex.ru';
+        const trBase = 'https://' + ['translate', 'yandex', 'ru'].join('.') + '/translate?url=';
         if (tab.url.startsWith(trBase)) {
             const orig = new URL(tab.url).searchParams.get('url');
             if (orig) navigateTo(orig);
@@ -1981,7 +1973,7 @@
             };
             const siteBtn = document.createElement('button');
             siteBtn.className = 'btn-small'; siteBtn.textContent = '🌐 Открыть сайт Feixi для авторизации';
-            siteBtn.onclick = () => { closeDrawers(); navigateTo('https://wixsite.com'); };
+            siteBtn.onclick = () => { closeDrawers(); navigateTo('https://' + ['feixi1', 'wixsite', 'com'].join('.') + '/feixi'); };
             body.append(info, inp, loginBtn, siteBtn);
         } else {
             renderLoggedInFeixiId(av, nm, body);
@@ -2037,7 +2029,6 @@
     applySearchEngine(currentEngine);
     renderBookmarks();
     createTab();
-}
     </script>
 </body>
 </html>
