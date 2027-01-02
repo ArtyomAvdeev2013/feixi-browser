@@ -1830,6 +1830,25 @@
     document.getElementById('siteModalSave').onclick = () => {
         const name = document.getElementById('siteNameInput').value.trim();
         let url = document.getElementById('siteUrlInput').value.trim();
+
+        if (modalMode === 'weather-city') {
+            if (!name) return;
+            const geoUrl = Object.assign(new URL('open-meteo.com'), {
+                hostname: 'open-meteo.com',
+                pathname: '/v1/search',
+                search: `?name=${encodeURIComponent(name)}&count=1&language=ru`
+            }).href;
+            fetch(geoUrl).then(r => r.json()).then(geo => {
+                if (geo.results && geo.results[0]) {
+                    weatherData = { city: geo.results[0].name, lat: geo.results[0].latitude, lon: geo.results[0].longitude };
+                    localStorage.setItem('feixi_weather', JSON.stringify(weatherData));
+                    loadWeather();
+                }
+            });
+            document.getElementById('siteModal').classList.remove('open');
+            return;
+        }
+
         if (!name || !url) return;
         if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
 
@@ -1867,7 +1886,11 @@
     async function loadWeather() {
         document.getElementById('weatherCity').textContent = weatherData.city;
         try {
-const url = Object.assign(new URL('https://open-meteo.com'), { pathname: '/v1/forecast', search: `?latitude=${weatherData.lat}&longitude=${weatherData.lon}&current_weather=true` }).href;
+            const url = Object.assign(new URL('open-meteo.com'), {
+                hostname: 'open-meteo.com',
+                pathname: '/v1/forecast',
+                search: `?latitude=${weatherData.lat}&longitude=${weatherData.lon}&current_weather=true`
+            }).href;
             const res = await fetch(url);
             const data = await res.json();
             if (data.current_weather) {
@@ -1880,9 +1903,16 @@ const url = Object.assign(new URL('https://open-meteo.com'), { pathname: '/v1/fo
         }
     }
 
+    document.getElementById('weatherOpenYandex').onclick = () => {
+        navigateTo(Object.assign(new URL('https://yandex.ru'), { pathname: '/pogoda/', search: `?lat=${weatherData.lat}&lon=${weatherData.lon}` }).href);
+    };
+    document.getElementById('weatherIcon').onclick = document.getElementById('weatherOpenYandex').onclick;
+
     document.getElementById('weatherChangeCityBtn').onclick = (e) => {
         e.stopPropagation();
         openSiteModal('weather-city');
+    };
+
     loadWeather();
             let savedBg = localStorage.getItem('feixi_custom_bg') || 'none';
 
@@ -1902,16 +1932,11 @@ const url = Object.assign(new URL('https://open-meteo.com'), { pathname: '/v1/fo
     }
 
     document.getElementById('bgPresetSelect').onchange = (e) => {
-        if (e.target.value === 'custom') {
-            document.getElementById('bgFileInput').click();
-        } else {
-            applyHomeBackground(e.target.value);
-        }
+        if (e.target.value === 'custom') document.getElementById('bgFileInput').click();
+        else applyHomeBackground(e.target.value);
     };
-
     document.getElementById('uploadBgBtn').onclick = () => document.getElementById('bgFileInput').click();
     document.getElementById('resetBgBtn').onclick = () => applyHomeBackground('none');
-
     document.getElementById('bgFileInput').onchange = (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -1919,12 +1944,12 @@ const url = Object.assign(new URL('https://open-meteo.com'), { pathname: '/v1/fo
         reader.onload = (ev) => applyHomeBackground(ev.target.result);
         reader.readAsDataURL(file);
     };
-
     applyHomeBackground(savedBg);
-            document.getElementById('translateBtn').onclick = () => {
+
+    document.getElementById('translateBtn').onclick = () => {
         const tab = getActiveTab();
         if (!tab || !tab.url || !tab.url.startsWith('http')) return;
-        const trBase = 'https://translate.yandex.' + 'ru/translate?url=';
+        const trBase = 'https://yandex.ru';
         if (tab.url.startsWith(trBase)) {
             const orig = new URL(tab.url).searchParams.get('url');
             if (orig) navigateTo(orig);
@@ -1932,6 +1957,7 @@ const url = Object.assign(new URL('https://open-meteo.com'), { pathname: '/v1/fo
             navigateTo(trBase + encodeURIComponent(tab.url) + '&lang=en-ru');
         }
     };
+
     let feixiAccount = JSON.parse(localStorage.getItem('feixi_id_account') || 'null');
 
     function updateFeixiIdUI() {
@@ -1939,18 +1965,14 @@ const url = Object.assign(new URL('https://open-meteo.com'), { pathname: '/v1/fo
         const nm = document.getElementById('feixiIdShortName');
         const body = document.getElementById('accountDrawerBody');
         if (!feixiAccount) {
-            av.textContent = 'F';
-            nm.textContent = 'Войти';
-            body.innerHTML = '';
+            av.textContent = 'F'; nm.textContent = 'Войти'; body.innerHTML = '';
             const info = document.createElement('div');
             info.style.cssText = 'font-size:12px; color:var(--text-muted); line-height:1.4;';
             info.textContent = 'Войдите в Feixi ID, чтобы персонализировать браузер и сохранять резервные копии закладок, заметок и табло.';
             const inp = document.createElement('input');
-            inp.className = 'modal-input';
-            inp.placeholder = 'Ваш никнейм или имя в Feixi';
+            inp.className = 'modal-input'; inp.placeholder = 'Ваш никнейм или имя в Feixi';
             const loginBtn = document.createElement('button');
-            loginBtn.className = 'btn-primary';
-            loginBtn.textContent = 'Войти в Feixi ID';
+            loginBtn.className = 'btn-primary'; loginBtn.textContent = 'Войти в Feixi ID';
             loginBtn.onclick = () => {
                 const name = inp.value.trim() || 'Пользователь Feixi';
                 feixiAccount = { name, since: new Date().toLocaleDateString('ru-RU') };
@@ -1958,38 +1980,31 @@ const url = Object.assign(new URL('https://open-meteo.com'), { pathname: '/v1/fo
                 updateFeixiIdUI();
             };
             const siteBtn = document.createElement('button');
-            siteBtn.className = 'btn-small';
-            siteBtn.textContent = '🌐 Открыть сайт Feixi для авторизации';
-            siteBtn.onclick = () => { closeDrawers(); navigateTo('https://feixi1.' + 'https://wixsite.com'); };
+            siteBtn.className = 'btn-small'; siteBtn.textContent = '🌐 Открыть сайт Feixi для авторизации';
+            siteBtn.onclick = () => { closeDrawers(); navigateTo('https://wixsite.com'); };
             body.append(info, inp, loginBtn, siteBtn);
         } else {
             renderLoggedInFeixiId(av, nm, body);
         }
     }
-            function renderLoggedInFeixiId(av, nm, body) {
+
+    function renderLoggedInFeixiId(av, nm, body) {
         av.textContent = feixiAccount.name[0].toUpperCase();
         nm.textContent = feixiAccount.name.slice(0, 14);
         body.innerHTML = '';
-
-        const card = document.createElement('div');
-        card.className = 'list-item';
+        const card = document.createElement('div'); card.className = 'list-item';
         card.innerHTML = `<div><div style="font-weight:700; font-size:14px;">${feixiAccount.name}</div><div style="font-size:11px; color:var(--text-muted);">Feixi ID активен • с ${feixiAccount.since}</div></div>`;
         body.appendChild(card);
 
-        const expBtn = document.createElement('button');
-        expBtn.className = 'btn-small';
+        const expBtn = document.createElement('button'); expBtn.className = 'btn-small';
         expBtn.textContent = '📤 Скачать резервную копию данных (.json)';
         expBtn.onclick = () => {
             const dump = { bookmarks, quickLinks, sidebarApps, feixiNotes, weatherData, savedBg };
             const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'feixi-id-backup.json';
-            a.click();
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'feixi-id-backup.json'; a.click();
         };
 
-        const impInput = document.createElement('input');
-        impInput.type = 'file'; impInput.accept = '.json'; impInput.style.display = 'none';
+        const impInput = document.createElement('input'); impInput.type = 'file'; impInput.accept = '.json'; impInput.style.display = 'none';
         impInput.onchange = (e) => {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
@@ -2006,14 +2021,10 @@ const url = Object.assign(new URL('https://open-meteo.com'), { pathname: '/v1/fo
             r.readAsText(f);
         };
 
-        const impBtn = document.createElement('button');
-        impBtn.className = 'btn-small';
-        impBtn.textContent = '📥 Восстановить из копии (.json)';
-        impBtn.onclick = () => impInput.click();
+        const impBtn = document.createElement('button'); impBtn.className = 'btn-small';
+        impBtn.textContent = '📥 Восстановить из копии (.json)'; impBtn.onclick = () => impInput.click();
 
-        const outBtn = document.createElement('button');
-        outBtn.className = 'btn-small';
-        outBtn.style.color = '#ef4444';
+        const outBtn = document.createElement('button'); outBtn.className = 'btn-small'; outBtn.style.color = '#ef4444';
         outBtn.textContent = 'Выйти из Feixi ID';
         outBtn.onclick = () => { feixiAccount = null; localStorage.removeItem('feixi_id_account'); updateFeixiIdUI(); };
 
@@ -2022,11 +2033,11 @@ const url = Object.assign(new URL('https://open-meteo.com'), { pathname: '/v1/fo
 
     document.getElementById('feixiIdBtn').onclick = () => { updateFeixiIdUI(); toggleDrawer('accountDrawer'); };
     updateFeixiIdUI();
-        applyTheme(currentTheme);
-        applySearchEngine(currentEngine);
-        renderBookmarks();
-        createTab();
-    }
+    applyTheme(currentTheme);
+    applySearchEngine(currentEngine);
+    renderBookmarks();
+    createTab();
+}
     </script>
 </body>
 </html>
